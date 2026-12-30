@@ -15,7 +15,7 @@ function Broker:Init()
         text = "-",
         icon = "Interface\\Icons\\INV_Misc_Coin_02",
         OnClick = function(_, button)
-            if button == "RightButton" then ns.ToggleSession() else ns.OpenMain() end
+            if button == "RightButton" then ns.SessionClick() else ns.OpenMain() end
         end,
         OnTooltipShow = function(tooltip)
             if not ns.char then return end
@@ -29,7 +29,7 @@ function Broker:Init()
             else
                 tooltip:AddLine(L["No active session"], 0.6, 0.6, 0.6)
             end
-            tooltip:AddLine(L["Left-click: open  ·  Right-click: start/stop"], 0.5, 0.5, 0.5)
+            tooltip:AddLine(L["Left-click: open  ·  Right-click: start/stop  ·  Shift-right-click: start over"], 0.5, 0.5, 0.5)
         end,
     })
 end

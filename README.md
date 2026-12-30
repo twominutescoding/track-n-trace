@@ -119,6 +119,7 @@ cmd /c mklink /J "<World of Warcraft>\_forever_\Interface\AddOns\TrackNTrace" "C
 | `/tnt mini` | open the compact window |
 | `/tnt hud` | show or hide the HUD |
 | `/tnt start` / `/tnt stop` | start or stop a session |
+| `/tnt reset` | start over: save the current session to History and start a new one (also shift-right-click the minimap button or HUD) |
 | `/tnt pause` | pause or resume the session |
 | `/tnt lap` | start a new lap |
 | `/tnt report` | show the report for the current (or last) session |

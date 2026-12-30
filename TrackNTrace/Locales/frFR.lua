@@ -488,4 +488,8 @@ ns.AddLocale("frFR", {
     ["Questing or grinding here"] = "Quêtes ou farm ici",
     ["needs 3 quests and 10 kills here"] = "il faut 3 quêtes et 10 victimes ici",
     ["weeks and days: time played, gold and levels"] = "semaines et jours : temps de jeu, or et niveaux",
+    ["Start over"] = "Recommencer",
+    ["The current session is saved to History and a new one starts."] = "La session en cours est enregistrée dans l'historique et une nouvelle commence.",
+    ["Left-click: open  ·  Right-click: start/stop  ·  Shift-right-click: start over"] = "Clic gauche : ouvrir  ·  Clic droit : démarrer/arrêter  ·  Maj-clic droit : recommencer",
+    ["Left-click: open  ·  Right-click: start/stop session  ·  Shift-right-click: start over  ·  Drag: move"] = "Clic gauche : ouvrir  ·  Clic droit : démarrer/arrêter  ·  Maj-clic droit : recommencer  ·  Glisser : déplacer",
 })

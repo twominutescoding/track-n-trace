@@ -45,7 +45,7 @@ function MM:Build()
     b.dot:AddMaskTexture(dotMask)
 
     b:SetScript("OnClick", function(_, button)
-        if button == "RightButton" then ns.ToggleSession() else ns.OpenMain() end
+        if button == "RightButton" then ns.SessionClick() else ns.OpenMain() end
     end)
     b:SetScript("OnEnter", function(self)
         self.ring:SetColorTexture(unpack(C.accent))
@@ -108,14 +108,14 @@ function MM:ShowTooltip(owner, anchor)
         GameTooltip:AddLine(L["No active session"], 0.6, 0.6, 0.6)
     end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(L["Left-click: open  ·  Right-click: start/stop session  ·  Drag: move"], 0.5, 0.5, 0.5, true)
+    GameTooltip:AddLine(L["Left-click: open  ·  Right-click: start/stop session  ·  Shift-right-click: start over  ·  Drag: move"], 0.5, 0.5, 0.5, true)
     GameTooltip:Show()
 end
 
 -- Addon compartment (the addon list button by the minimap); the TOC looks
 -- these up by global name.
 function TrackNTrace_OnCompartmentClick(_, button)
-    if button == "RightButton" then ns.ToggleSession() else ns.OpenMain() end
+    if button == "RightButton" then ns.SessionClick() else ns.OpenMain() end
 end
 
 function TrackNTrace_OnCompartmentEnter(_, frame)

@@ -79,16 +79,27 @@ function Mini:Build()
         Mini:Refresh()
     end)
 
-    -- Status line with Pause and Start/Stop
+    -- Status line with New, Pause and Start/Stop
     self.status = UI.Text(f, 11, C.text)
     self.status:SetPoint("TOPLEFT", PAD, -36)
-    self.status:SetWidth(W - 2 * PAD - 96)
-    self.toggle = UI.Button(f, 44, 18, false, 10)
+    self.status:SetWidth(W - 2 * PAD - 132)
+    self.toggle = UI.Button(f, 40, 18, false, 10)
     self.toggle:SetPoint("TOPRIGHT", -PAD, -32)
     self.toggle:SetScript("OnClick", function() ns.ToggleSession() end)
-    self.pause = UI.Button(f, 48, 18, false, 10)
+    self.pause = UI.Button(f, 46, 18, false, 10)
     self.pause:SetPoint("RIGHT", self.toggle, "LEFT", -4, 0)
     self.pause:SetScript("OnClick", function() ns.TogglePause() end)
+    self.new = UI.Button(f, 36, 18, false, 10)
+    self.new:SetPoint("RIGHT", self.pause, "LEFT", -4, 0)
+    self.new.text:SetText(L["New"])
+    self.new:SetScript("OnClick", function() ns.StartSession(false) end)
+    self.new:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(L["Start over"], 1, 1, 1)
+        GameTooltip:AddLine(L["The current session is saved to History and a new one starts."], 0.6, 0.6, 0.6, true)
+        GameTooltip:Show()
+    end)
+    self.new:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     -- Label / value rows (filled dynamically)
     self.rows = {}
@@ -204,6 +215,7 @@ function Mini:Refresh()
         self.toggle.text:SetText(L["Stop"])
         self.toggle:SetPrimary(false)
         self.pause:Show()
+        self.new:Show()
         self.pause.text:SetText(session.paused and L["Resume"] or L["Pause"])
         self.pause:SetPrimary(session.paused and true or false)
     else
@@ -211,6 +223,7 @@ function Mini:Refresh()
         self.toggle.text:SetText(L["Start"])
         self.toggle:SetPrimary(true)
         self.pause:Hide()
+        self.new:Hide()
     end
 
     local rows = {

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.1 - 2026-12-30
+- Start over: a New button in the compact window, shift-right-click on the minimap button, HUD or broker, and `/tnt reset` save the current session to History and start a fresh one. A session still starts by itself when you log in (Settings > General).
+
 ## 0.9.0 - 2026-12-30
 - Questing or grinding: for each zone, XP from quests and from mobs is tracked separately, and Track'n'Trace tells you how many kills one quest is worth and how long those kills take you there (Experience card, Zones list).
 - Weekly overview: All time > Days is grouped by week with time, gold, XP and levels, and a bar per day.

@@ -659,6 +659,12 @@ function ns.ToggleSession()
     if ns.char.session then ns.StopSession() else ns.StartSession(false) end
 end
 
+-- Right-click on the minimap button, HUD or broker: start/stop, or with
+-- shift held, start over (the current session goes to History).
+function ns.SessionClick()
+    if IsShiftKeyDown() then ns.StartSession(false) else ns.ToggleSession() end
+end
+
 function ns.TogglePause()
     local s = ns.char.session
     if not s then return end
@@ -1177,7 +1183,7 @@ frame:SetScript("OnEvent", function(_, event, ...) H[event](...) end)
 -- Slash commands
 ---------------------------------------------------------------------------
 
-local HELP = "/tnt  ·  mini  ·  hud  ·  start  ·  stop  ·  pause  ·  lap  ·  report  ·  export  ·  minimap  ·  price <item> <gold|vendor|exclude|clear>  ·  goal <item> <count>  ·  ah  ·  backup [account]  ·  import  ·  debug"
+local HELP = "/tnt  ·  mini  ·  hud  ·  start  ·  reset  ·  stop  ·  pause  ·  lap  ·  report  ·  export  ·  minimap  ·  price <item> <gold|vendor|exclude|clear>  ·  goal <item> <count>  ·  ah  ·  backup [account]  ·  import  ·  debug"
 
 SLASH_TRACKNTRACE1 = "/tnt"
 SLASH_TRACKNTRACE2 = "/trackntrace"
@@ -1193,7 +1199,7 @@ SlashCmdList.TRACKNTRACE = function(input)
     elseif cmd == "hud" then
         ns.db.settings.hud.show = not ns.db.settings.hud.show
         ns.Hud:Update()
-    elseif cmd == "start" then
+    elseif cmd == "start" or cmd == "reset" or cmd == "new" then
         ns.StartSession(false)
     elseif cmd == "stop" then
         ns.StopSession()

@@ -3,7 +3,8 @@ local L = ns.L
 
 -- Mini HUD: an always-visible strip. Which fields it shows, their order,
 -- horizontal or vertical layout and size are set in Settings > HUD.
--- Left-click opens the window, right-click starts/stops the session.
+-- Left-click opens the window, right-click starts/stops the session,
+-- shift-right-click starts over.
 local Hud = {}
 ns.Hud = Hud
 
@@ -99,7 +100,7 @@ function Hud:Build()
         ns.RestorePosition(self, s)
     end)
     f:SetScript("OnClick", function(_, button)
-        if button == "RightButton" then ns.ToggleSession() else ns.OpenMain() end
+        if button == "RightButton" then ns.SessionClick() else ns.OpenMain() end
     end)
     f:SetScript("OnEnter", function(self)
         ns.Minimap:ShowTooltip(self, "ANCHOR_BOTTOM")

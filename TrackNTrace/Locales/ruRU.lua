@@ -488,4 +488,8 @@ ns.AddLocale("ruRU", {
     ["Questing or grinding here"] = "Задания или гринд здесь",
     ["needs 3 quests and 10 kills here"] = "нужно 3 задания и 10 убийств здесь",
     ["weeks and days: time played, gold and levels"] = "недели и дни: время, золото и уровни",
+    ["Start over"] = "Начать заново",
+    ["The current session is saved to History and a new one starts."] = "Текущая сессия сохраняется в истории, и начинается новая.",
+    ["Left-click: open  ·  Right-click: start/stop  ·  Shift-right-click: start over"] = "ЛКМ: открыть  ·  ПКМ: старт/стоп  ·  Shift-ПКМ: начать заново",
+    ["Left-click: open  ·  Right-click: start/stop session  ·  Shift-right-click: start over  ·  Drag: move"] = "ЛКМ: открыть  ·  ПКМ: старт/стоп сессии  ·  Shift-ПКМ: начать заново  ·  Перетащить: сдвинуть",
 })
