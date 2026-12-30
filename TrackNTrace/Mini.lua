@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- Compact window: the basics at a glance, expandable to a timeline, a log of
 -- recent transactions and the most valuable items.
@@ -66,7 +67,7 @@ function Mini:Build()
     close:SetScript("OnClick", function() f:Hide() end)
     local full = UI.Button(f, 34, 18, false, 10)
     full:SetPoint("RIGHT", close, "LEFT", -4, 0)
-    full.text:SetText("Full")
+    full.text:SetText(L["Full"])
     full:SetScript("OnClick", function()
         f:Hide()
         ns.UI:Show()
@@ -114,9 +115,9 @@ function Mini:Build()
     self.timeline:SetPoint("TOPLEFT", PAD, -8)
     self.noTimeline = UI.Text(ex, 10, C.muted, "CENTER")
     self.noTimeline:SetPoint("TOP", 0, -28)
-    self.noTimeline:SetText("Start a session to see the timeline.")
+    self.noTimeline:SetText(L["Start a session to see the timeline."])
 
-    self.tabs = UI.Segmented(ex, { { "recent", "Recent" }, { "top", "Top items" }, { "mobs", "Mobs" }, { "party", "Party" } }, 57,
+    self.tabs = UI.Segmented(ex, { { "recent", L["Recent"] }, { "top", L["Top items"] }, { "mobs", L["Mobs"] }, { "party", L["Party"] } }, 57,
         function() return s.tab end,
         function(val) s.tab = val; Mini.offset = 0; Mini:Refresh() end)
     self.tabs:SetPoint("TOPLEFT", PAD, -66)
@@ -187,7 +188,7 @@ local function ItemName(link)
     return (link:gsub("[%[%]]", ""))
 end
 
-local STATE_TEXT = { active = "Session", paused = "Paused", afk = "AFK", idle = "Idle", none = "No active session" }
+local STATE_TEXT = { active = L["Session"], paused = L["Paused"], afk = L["AFK"], idle = L["Idle"], none = L["No active session"] }
 
 function Mini:Refresh()
     local f = self.frame
@@ -200,34 +201,34 @@ function Mini:Refresh()
 
     if session then
         self.status:SetText(UI.StatusDot(state) .. "  " .. STATE_TEXT[state] .. "  ·  " .. ns.FormatDuration(r.elapsed))
-        self.toggle.text:SetText("Stop")
+        self.toggle.text:SetText(L["Stop"])
         self.toggle:SetPrimary(false)
         self.pause:Show()
-        self.pause.text:SetText(session.paused and "Resume" or "Pause")
+        self.pause.text:SetText(session.paused and L["Resume"] or L["Pause"])
         self.pause:SetPrimary(session.paused and true or false)
     else
-        self.status:SetText(UI.StatusDot("none") .. "  No active session")
-        self.toggle.text:SetText("Start")
+        self.status:SetText(UI.StatusDot("none") .. L["  No active session"])
+        self.toggle.text:SetText(L["Start"])
         self.toggle:SetPrimary(true)
         self.pause:Hide()
     end
 
     local rows = {
-        { "Kills", ns.FormatNumber(stats.kills) .. "  |cff8c94a6(" .. ns.FormatNumber(stats.killingBlows) .. " KB)|r" },
-        { "Raw gold", ns.FormatMoney(stats.copper) },
-        { "Loot value", ns.FormatMoney(r.sum.gearValue + r.sum.otherValue) },
-        { "Gold / hour", r.goldPerHour and ns.FormatMoney(r.goldPerHour) or "-" },
-        { "Last 15 min", r.trendPerHour and (ns.FormatMoney(r.trendPerHour) .. " |cff8c94a6/h|r")
+        { L["Kills"], ns.FormatNumber(stats.kills) .. "  |cff8c94a6(" .. ns.FormatNumber(stats.killingBlows) .. " KB)|r" },
+        { L["Raw gold"], ns.FormatMoney(stats.copper) },
+        { L["Loot value"], ns.FormatMoney(r.sum.gearValue + r.sum.otherValue) },
+        { L["Gold / hour"], r.goldPerHour and ns.FormatMoney(r.goldPerHour) or "-" },
+        { L["Last 15 min"], r.trendPerHour and (ns.FormatMoney(r.trendPerHour) .. " |cff8c94a6/h|r")
             .. (session and ns.Coach:PaceText(session) and ("  " .. ns.Coach:PaceText(session)) or "") or "-" },
-        { "XP / hour", r.xpPerHour and ns.FormatNumber(r.xpPerHour) or "-" },
-        { "Level in", r.levelIn and (ns.FormatDuration(r.levelIn)
-            .. (r.killsToLevel and ("  |cff8c94a6(" .. ns.FormatNumber(r.killsToLevel) .. " kills)|r") or "")) or "-" },
+        { L["XP / hour"], r.xpPerHour and ns.FormatNumber(r.xpPerHour) or "-" },
+        { L["Level in"], r.levelIn and (ns.FormatDuration(r.levelIn)
+            .. (r.killsToLevel and ("  |cff8c94a6(" .. ns.FormatNumber(r.killsToLevel) .. L[" kills)|r"]) or "")) or "-" },
     }
     local frac, label, eta = ns.GoalProgress(session, r)
     if frac then
-        rows[#rows + 1] = { "Goal", ns.FormatPercent(frac) .. (eta and ("  |cff8c94a6~" .. ns.FormatDuration(eta) .. "|r") or "") }
+        rows[#rows + 1] = { L["Goal"], ns.FormatPercent(frac) .. (eta and ("  |cff8c94a6~" .. ns.FormatDuration(eta) .. "|r") or "") }
     end
-    rows[#rows + 1] = { "Bags", ns.Bags:Text() }
+    rows[#rows + 1] = { L["Bags"], ns.Bags:Text() }
     for id in pairs(ns.db.settings.watch) do
         if #rows < STAT_ROWS - 1 then
             local name = C_Item.GetItemInfo(id) or ("item " .. id)
@@ -236,8 +237,8 @@ function Mini:Refresh()
     end
     local n, nextIn = ns.InstanceStatus()
     if n > 0 then
-        rows[#rows + 1] = { "Instances", n .. "/" .. ns.INSTANCE_LIMIT
-            .. ((n >= ns.INSTANCE_LIMIT and nextIn) and ("  |cff8c94a6next " .. ns.FormatDuration(nextIn) .. "|r") or "") }
+        rows[#rows + 1] = { L["Instances"], n .. "/" .. ns.INSTANCE_LIMIT
+            .. ((n >= ns.INSTANCE_LIMIT and nextIn) and (L["  |cff8c94a6next "] .. ns.FormatDuration(nextIn) .. "|r") or "") }
     end
     for i, row in ipairs(self.rows) do
         local d = rows[i]
@@ -251,7 +252,7 @@ function Mini:Refresh()
 
     local rowsBottom = 56 + #rows * ROW_H + 6
     local open = ns.db.settings.mini.expanded
-    self.more.text:SetText(open and "Less" or "More")
+    self.more.text:SetText(open and L["Less"] or L["More"])
     self.expanded:ClearAllPoints()
     self.expanded:SetPoint("TOPLEFT", 0, -rowsBottom)
     self.expanded:SetShown(open)
@@ -275,35 +276,35 @@ function Mini:Refresh()
                 local _, vendor, ah = ns.ItemValue(e.link)
                 entries[#entries + 1] = { t, icon, name, e.v and ns.FormatMoney(e.v) or "...", { link = e.link, vendor = vendor, ah = ah } }
             elseif e.k == "money" then
-                entries[#entries + 1] = { t, COIN_ICON, "|cffffd24aLooted gold|r", ns.FormatMoney(e.c) }
+                entries[#entries + 1] = { t, COIN_ICON, L["|cffffd24aLooted gold|r"], ns.FormatMoney(e.c) }
             elseif e.k == "ledger" then
                 local color = e.c >= 0 and "|cff5cd68c" or "|cfff07373"
                 entries[#entries + 1] = { t, LEDGER_ICON, color .. (ns.LEDGER[e.cat] or e.cat) .. "|r",
                     (e.c >= 0 and "+" or "") .. ns.FormatMoney(e.c) }
             elseif e.k == "level" then
-                entries[#entries + 1] = { t, LEVEL_ICON, "|cff5cd68cReached level " .. e.n .. "|r", "" }
+                entries[#entries + 1] = { t, LEVEL_ICON, L["|cff5cd68cReached level "] .. e.n .. "|r", "" }
             elseif e.k == "death" then
-                entries[#entries + 1] = { t, DEATH_ICON, "|cfff07373Died|r  |cff8c94a6" .. (e.zone or "") .. "|r", "" }
+                entries[#entries + 1] = { t, DEATH_ICON, L["|cfff07373Died|r  |cff8c94a6"] .. (e.zone or "") .. "|r", "" }
             end
         end
-        self.empty:SetText(session and "Nothing happened yet." or "No active session.")
+        self.empty:SetText(session and L["Nothing happened yet."] or L["No active session."])
     elseif tab == "top" then
         for _, e in ipairs(r.sum.list) do
             local _, _, _, _, icon = C_Item.GetItemInfoInstant(e.link)
             entries[#entries + 1] = { e.count .. "x", icon, ItemName(e.link), e.unit and ns.FormatMoney(e.total) or "...", e }
         end
-        self.empty:SetText("Nothing looted yet.")
+        self.empty:SetText(L["Nothing looted yet."])
     elseif tab == "party" then
         for i, m in ipairs(ns.Party:Rows()) do
             entries[#entries + 1] = { "#" .. i, "Interface\\Icons\\INV_Misc_GroupNeedMore",
                 m.you and ("|cffffc23d" .. m.name .. "|r") or m.name, ns.FormatMoney(m.gph) .. " |cff8c94a6/h|r" }
         end
-        self.empty:SetText("Nobody in your group shares stats yet.")
+        self.empty:SetText(L["Nobody in your group shares stats yet."])
     else
         for _, m in ipairs(ns.MobRows(stats)) do
             entries[#entries + 1] = { m.count .. "x", DEATH_ICON, m.name, m.value > 0 and (ns.FormatMoney(m.perKill) .. " |cff8c94a6/k|r") or "" }
         end
-        self.empty:SetText("No kills yet.")
+        self.empty:SetText(L["No kills yet."])
     end
     self.empty:SetShown(#entries == 0)
 

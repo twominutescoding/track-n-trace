@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- Personal records: best rates per session, biggest drop, and the fastest
 -- time per level across all characters.
@@ -9,10 +10,10 @@ local MIN_ELAPSED = 900 -- rates from sessions shorter than 15 minutes are noise
 local TROPHY = "Interface\\Icons\\INV_Misc_Trophy_Gold"
 
 R.DEFS = {
-    gph = { label = "Gold per hour", money = true },
-    xph = { label = "XP per hour" },
-    kph = { label = "Kills per hour" },
-    drop = { label = "Biggest drop", money = true },
+    gph = { label = L["Gold per hour"], money = true },
+    xph = { label = L["XP per hour"] },
+    kph = { label = L["Kills per hour"] },
+    drop = { label = L["Biggest drop"], money = true },
 }
 
 function R:Init()
@@ -34,7 +35,7 @@ end
 R.Format = Format
 
 local function Announce(title, sub, color)
-    ns.Alerts:Toast({ icon = TROPHY, title = "|cffffc23dNew record:|r " .. title, sub = sub, color = color })
+    ns.Alerts:Toast({ icon = TROPHY, title = L["|cffffc23dNew record:|r "] .. title, sub = sub, color = color })
 end
 
 -- Checks a session's rates. A record held by an earlier session that this
@@ -58,7 +59,7 @@ function R:CheckRates(s, announce)
                     s.records = s.records or {}
                     s.records[key] = true
                     if announce then
-                        Announce(R.DEFS[key].label .. "  " .. Format(key, value), "previous best " .. Format(key, cur.v))
+                        Announce(R.DEFS[key].label .. "  " .. Format(key, value), L["previous best "] .. Format(key, cur.v))
                     end
                 end
             end
@@ -83,8 +84,8 @@ function R:CheckDrop(link, unit)
         local _, _, _, _, icon = C_Item.GetItemInfoInstant(link)
         ns.Alerts:Toast({
             icon = icon, color = { r, g, b },
-            title = "|cffffc23dNew record:|r " .. (link:gsub("[%[%]]", "")),
-            sub = "Biggest drop ever  ·  " .. ns.FormatMoney(unit) .. "  (was " .. ns.FormatMoney(cur.v) .. ")",
+            title = L["|cffffc23dNew record:|r "] .. (link:gsub("[%[%]]", "")),
+            sub = L["Biggest drop ever  ·  "] .. ns.FormatMoney(unit) .. L["  (was "] .. ns.FormatMoney(cur.v) .. ")",
             item = { link = link },
         })
     end
@@ -108,8 +109,8 @@ function R:LevelUp(level)
                         s.records = s.records or {}
                         s.records.level = true
                     end
-                    Announce("level " .. mark.level .. " in " .. ns.FormatDuration(secs),
-                        "fastest on any character  ·  was " .. ns.FormatDuration(best.secs))
+                    Announce(L["level "] .. mark.level .. L[" in "] .. ns.FormatDuration(secs),
+                        L["fastest on any character  ·  was "] .. ns.FormatDuration(best.secs))
                 end
             end
         end
@@ -127,7 +128,7 @@ function R:Rows()
             rows[#rows + 1] = {
                 name = R.DEFS[key].label, icon = TROPHY,
                 countText = date("%d.%m.", rec.t), valueText = Format(key, rec.v),
-                tip = { { "Set on", date("%d.%m.%Y %H:%M", rec.t) }, { "Previous", rec.prev and Format(key, rec.prev) or "-" } },
+                tip = { { L["Set on"], date("%d.%m.%Y %H:%M", rec.t) }, { L["Previous"], rec.prev and Format(key, rec.prev) or "-" } },
             }
         end
     end
@@ -148,10 +149,10 @@ function R:Rows()
         local best = ns.db.levelBest[level]
         local isBest = best and best.char == ns.charKey and best.secs == secs
         rows[#rows + 1] = {
-            name = "Level " .. level .. (isBest and "  |cffffc23dbest|r" or ""), icon = "Interface\\Icons\\Spell_Holy_Heal",
-            countText = best and not isBest and ("best " .. ns.FormatDuration(best.secs)) or "",
+            name = L["Level "] .. level .. (isBest and L["  |cffffc23dbest|r"] or ""), icon = "Interface\\Icons\\Spell_Holy_Heal",
+            countText = best and not isBest and (L["best "] .. ns.FormatDuration(best.secs)) or "",
             valueText = ns.FormatDuration(secs),
-            tip = best and { { "Fastest on account", ns.FormatDuration(best.secs) }, { "By", best.char or "?" } } or nil,
+            tip = best and { { L["Fastest on account"], ns.FormatDuration(best.secs) }, { L["By"], best.char or "?" } } or nil,
         }
     end
     return rows

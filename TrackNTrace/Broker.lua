@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- LibDataBroker feed for Titan Panel, ElvUI datatexts, Bazooka and similar.
 -- Only active when another addon already provides LibDataBroker.
@@ -22,13 +23,13 @@ function Broker:Init()
             tooltip:AddLine("Track'n'Trace", 1, 0.76, 0.24)
             if s then
                 local r = ns.Rates(s, true)
-                tooltip:AddDoubleLine("Gold / hour", r.goldPerHour and ns.FormatMoney(r.goldPerHour) or "-", 0.6, 0.6, 0.6, 1, 1, 1)
-                tooltip:AddDoubleLine("XP / hour", r.xpPerHour and ns.FormatNumber(r.xpPerHour) or "-", 0.6, 0.6, 0.6, 1, 1, 1)
-                tooltip:AddDoubleLine("Kills", s.kills, 0.6, 0.6, 0.6, 1, 1, 1)
+                tooltip:AddDoubleLine(L["Gold / hour"], r.goldPerHour and ns.FormatMoney(r.goldPerHour) or "-", 0.6, 0.6, 0.6, 1, 1, 1)
+                tooltip:AddDoubleLine(L["XP / hour"], r.xpPerHour and ns.FormatNumber(r.xpPerHour) or "-", 0.6, 0.6, 0.6, 1, 1, 1)
+                tooltip:AddDoubleLine(L["Kills"], s.kills, 0.6, 0.6, 0.6, 1, 1, 1)
             else
-                tooltip:AddLine("No active session", 0.6, 0.6, 0.6)
+                tooltip:AddLine(L["No active session"], 0.6, 0.6, 0.6)
             end
-            tooltip:AddLine("Left-click: open  ·  Right-click: start/stop", 0.5, 0.5, 0.5)
+            tooltip:AddLine(L["Left-click: open  ·  Right-click: start/stop"], 0.5, 0.5, 0.5)
         end,
     })
 end

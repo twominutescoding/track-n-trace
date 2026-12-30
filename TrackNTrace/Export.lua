@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- A window with selectable text to copy a session summary or a CSV.
 local Export = {}
@@ -29,7 +30,7 @@ function Export:Build()
     self.title:SetPoint("LEFT", mark, "RIGHT", 8, 0)
     local hint = UI.Text(f, 9, C.muted, "RIGHT")
     hint:SetPoint("TOPRIGHT", -40, -14)
-    hint:SetText("Ctrl+C to copy")
+    hint:SetText(L["Ctrl+C to copy"])
     local close = UI.Button(f, 20, 18, false, 11)
     close:SetPoint("TOPRIGHT", -8, -9)
     close.text:SetText("x")
@@ -70,34 +71,34 @@ local function Plain(copper)
 end
 
 function Export:Session(s)
-    if not s then ns.Print("nothing to export yet.") return end
+    if not s then ns.Print(L["nothing to export yet."]) return end
     local live = s == ns.char.session
     local r = ns.Rates(s, live)
     local lines = {
         "Track'n'Trace session" .. (s.label and (" - " .. s.label) or ""),
         date("%d.%m.%Y %H:%M", s.startTime) .. "  (" .. ns.FormatDuration(r.elapsed) .. ")",
         "",
-        "Kills: " .. s.kills .. " (" .. s.killingBlows .. " killing blows, " .. s.deaths .. " deaths)",
-        "Raw gold: " .. Plain(s.copper),
-        "Gear value: " .. Plain(r.sum.gearValue),
-        "Other loot: " .. Plain(r.sum.otherValue),
-        "Total earned: " .. Plain(r.sum.total) .. (r.goldPerHour and ("  (" .. Plain(r.goldPerHour) .. " / hour)") or ""),
-        "Experience: " .. ns.FormatNumber(s.xp) .. (r.xpPerHour and ("  (" .. ns.FormatNumber(r.xpPerHour) .. " / hour)") or ""),
+        L["Kills: "] .. s.kills .. " (" .. s.killingBlows .. L[" killing blows, "] .. s.deaths .. L[" deaths)"],
+        L["Raw gold: "] .. Plain(s.copper),
+        L["Gear value: "] .. Plain(r.sum.gearValue),
+        L["Other loot: "] .. Plain(r.sum.otherValue),
+        L["Total earned: "] .. Plain(r.sum.total) .. (r.goldPerHour and ("  (" .. Plain(r.goldPerHour) .. L[" / hour)"]) or ""),
+        L["Experience: "] .. ns.FormatNumber(s.xp) .. (r.xpPerHour and ("  (" .. ns.FormatNumber(r.xpPerHour) .. L[" / hour)"]) or ""),
         "",
-        "Top items:",
+        L["Top items:"],
     }
     for i = 1, math.min(10, #r.sum.list) do
         local e = r.sum.list[i]
         lines[#lines + 1] = "  " .. e.count .. "x " .. (C_Item.GetItemInfo(e.link) or e.link:match("%[(.-)%]") or "?") .. "  " .. Plain(e.total)
     end
     lines[#lines + 1] = ""
-    lines[#lines + 1] = "Top mobs:"
+    lines[#lines + 1] = L["Top mobs:"]
     local mobs = ns.MobRows(s)
     for i = 1, math.min(10, #mobs) do
         local m = mobs[i]
-        lines[#lines + 1] = "  " .. m.count .. "x " .. m.name .. (m.value > 0 and ("  " .. Plain(m.perKill) .. " / kill") or "")
+        lines[#lines + 1] = "  " .. m.count .. "x " .. m.name .. (m.value > 0 and ("  " .. Plain(m.perKill) .. L[" / kill"]) or "")
     end
-    self:Show("Export session", table.concat(lines, "\n"))
+    self:Show(L["Export session"], table.concat(lines, "\n"))
 end
 
 function Export:History(list)
@@ -111,5 +112,5 @@ function Export:History(list)
             math.floor(r.goldPerHour or 0), s.xp, math.floor(r.xpPerHour or 0),
         }, ",")
     end
-    self:Show("Export history (CSV)", table.concat(rows, "\n"))
+    self:Show(L["Export history (CSV)"], table.concat(rows, "\n"))
 end

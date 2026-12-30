@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- Adds kill and drop stats to mob and item tooltips.
 local T = {}
@@ -22,15 +23,15 @@ local function MobLines(tooltip, name)
     local m = stats.mobLoot[name] or { corpses = 0, copper = 0, value = 0, drops = {} }
     local value = m.copper + m.value
     tooltip:AddLine(" ")
-    tooltip:AddDoubleLine("Track'n'Trace", ns.FormatNumber(kills) .. " kills", 1, 0.76, 0.24, 1, 1, 1)
-    if value > 0 then Line(tooltip, "Value per kill", ns.FormatMoney(value / kills)) end
-    if m.corpses > 0 then Line(tooltip, "Empty corpses", ns.FormatPercent(math.max(0, 1 - m.corpses / kills))) end
+    tooltip:AddDoubleLine("Track'n'Trace", ns.FormatNumber(kills) .. L[" kills"], 1, 0.76, 0.24, 1, 1, 1)
+    if value > 0 then Line(tooltip, L["Value per kill"], ns.FormatMoney(value / kills)) end
+    if m.corpses > 0 then Line(tooltip, L["Empty corpses"], ns.FormatPercent(math.max(0, 1 - m.corpses / kills))) end
     local x = stats.mobXP[name]
     if x and x.n > 0 then
         local per = x.xp / x.n
         local left = UnitXPMax("player") - UnitXP("player")
-        Line(tooltip, "XP per kill", ns.FormatNumber(per)
-            .. ((not ns.IsSecret(left) and left > 0) and ("  ·  " .. ns.FormatNumber(math.ceil(left / per)) .. " to level") or ""))
+        Line(tooltip, L["XP per kill"], ns.FormatNumber(per)
+            .. ((not ns.IsSecret(left) and left > 0) and ("  ·  " .. ns.FormatNumber(math.ceil(left / per)) .. L[" to level"]) or ""))
     end
     if m.corpses >= MIN_CORPSES then
         for _, d in ipairs(ns.UI.TopDrops(m.drops, m.corpses, 3)) do
@@ -69,9 +70,9 @@ local function ItemLines(tooltip, id)
     local looted = LootedCount(id)
     if not looted then return end
     tooltip:AddLine(" ")
-    tooltip:AddDoubleLine("Track'n'Trace", "looted " .. ns.FormatNumber(looted) .. "x", 1, 0.76, 0.24, 1, 1, 1)
+    tooltip:AddDoubleLine("Track'n'Trace", L["looted "] .. ns.FormatNumber(looted) .. "x", 1, 0.76, 0.24, 1, 1, 1)
     local name, rate = BestSource(id)
-    if name then Line(tooltip, name, ns.FormatPercent(rate) .. " drop rate") end
+    if name then Line(tooltip, name, ns.FormatPercent(rate) .. L[" drop rate"]) end
 end
 
 function T:Init()

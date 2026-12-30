@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- At a merchant: sell grey items and repair, if turned on. Sales and
 -- repairs land in the ledger through the normal money tracking.
@@ -23,7 +24,7 @@ function M:SellGreys()
             end
         end
     end
-    if sold > 0 then ns.Print("sold " .. sold .. (sold == 1 and " grey item" or " grey items") .. " for " .. ns.FormatMoney(value) .. ".") end
+    if sold > 0 then ns.Print(L["sold "] .. sold .. (sold == 1 and L[" grey item"] or L[" grey items"]) .. L[" for "] .. ns.FormatMoney(value) .. ".") end
 end
 
 function M:Repair()
@@ -31,11 +32,11 @@ function M:Repair()
     local cost, canRepair = GetRepairAllCost()
     if ns.IsSecret(cost) or not canRepair or not cost or cost <= 0 then return end
     if GetMoney() < cost then
-        ns.Print("not enough gold to repair (" .. ns.FormatMoney(cost) .. ").")
+        ns.Print(L["not enough gold to repair ("] .. ns.FormatMoney(cost) .. ").")
         return
     end
     RepairAllItems()
-    ns.Print("repaired for " .. ns.FormatMoney(cost) .. ".")
+    ns.Print(L["repaired for "] .. ns.FormatMoney(cost) .. ".")
 end
 
 function M:OnShow()

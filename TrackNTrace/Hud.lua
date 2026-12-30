@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- Mini HUD: one always-visible strip with session time, gold/h, XP/h, time
 -- to level, and the goal and instance count when they apply.
@@ -35,7 +36,7 @@ function Hud:Build()
     end)
     f:SetScript("OnEnter", function(self)
         ns.Minimap:ShowTooltip(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine(s.locked and "Position locked (unlock in Settings)" or "Drag to move", 0.5, 0.5, 0.5)
+        GameTooltip:AddLine(s.locked and L["Position locked (unlock in Settings)"] or L["Drag to move"], 0.5, 0.5, 0.5)
         GameTooltip:Show()
     end)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -77,26 +78,26 @@ function Hud:Refresh()
         local state = ns.SessionState(session)
         local r = ns.Rates(session, true)
         defs = {
-            { "SESSION", ns.UI.StatusDot(state) .. " " .. (STATE_TEXT[state] or ns.FormatDuration(r.elapsed)) },
-            { "GOLD / H", r.goldPerHour and ns.FormatMoney(r.goldPerHour) or "-" },
-            { "XP / H", r.xpPerHour and ns.FormatNumber(r.xpPerHour) or "-" },
-            { "LEVEL IN", r.levelIn and ns.FormatDuration(r.levelIn) or "-" },
+            { L["SESSION"], ns.UI.StatusDot(state) .. " " .. (STATE_TEXT[state] or ns.FormatDuration(r.elapsed)) },
+            { L["GOLD / H"], r.goldPerHour and ns.FormatMoney(r.goldPerHour) or "-" },
+            { L["XP / H"], r.xpPerHour and ns.FormatNumber(r.xpPerHour) or "-" },
+            { L["LEVEL IN"], r.levelIn and ns.FormatDuration(r.levelIn) or "-" },
         }
         local frac = ns.GoalProgress(session, r)
-        if frac then defs[#defs + 1] = { "GOAL", ns.FormatPercent(frac) } end
+        if frac then defs[#defs + 1] = { L["GOAL"], ns.FormatPercent(frac) } end
         local pace = ns.Coach:PaceText(session)
-        if pace then defs[#defs + 1] = { "PACE", pace } end
+        if pace then defs[#defs + 1] = { L["PACE"], pace } end
         local rank, size = ns.Party:Rank()
-        if rank then defs[#defs + 1] = { "PARTY", "#" .. rank .. " of " .. size } end
+        if rank then defs[#defs + 1] = { "PARTY", "#" .. rank .. L[" of "] .. size } end
         local minutes, free = ns.Bags:Forecast()
         if (minutes and minutes <= 30) or free <= 4 then
-            defs[#defs + 1] = { "BAGS", free .. (minutes and ("  ~" .. math.floor(minutes + 0.5) .. "m") or "") }
+            defs[#defs + 1] = { L["BAGS"], free .. (minutes and ("  ~" .. math.floor(minutes + 0.5) .. "m") or "") }
         end
     else
-        defs = { { "SESSION", ns.UI.StatusDot("none") .. " stopped" }, { "GOLD / H", "-" }, { "XP / H", "-" } }
+        defs = { { L["SESSION"], ns.UI.StatusDot("none") .. L[" stopped"] }, { L["GOLD / H"], "-" }, { L["XP / H"], "-" } }
     end
     local n = ns.InstanceStatus()
-    if n > 0 then defs[#defs + 1] = { "INSTANCES", n .. "/" .. ns.INSTANCE_LIMIT } end
+    if n > 0 then defs[#defs + 1] = { L["INSTANCES"], n .. "/" .. ns.INSTANCE_LIMIT } end
 
     -- Lay cells out left to right, each as wide as its widest text.
     local x = 0

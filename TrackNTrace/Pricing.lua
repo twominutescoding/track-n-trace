@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 local requested = {}
 
@@ -131,7 +132,7 @@ function ns.SetPriceRule(text)
         if g + s + c == 0 then g = tonumber(rest:match("(%d+%.?%d*)")) or 0 end
         rules[id] = math.floor(g * 10000 + s * 100 + c)
     end
-    ns.Print("price rule for " .. (link or ("item " .. id)) .. ": " .. tostring(rules[id] and
+    ns.Print(L["price rule for "] .. (link or ("item " .. id)) .. ": " .. tostring(rules[id] and
         (type(rules[id]) == "number" and ns.FormatMoney(rules[id]) or rules[id]) or "automatic"))
     ns.Changed()
 end
@@ -262,10 +263,10 @@ function ns.GoalProgress(stats, rates)
     if g.kind == "gold" then
         local done = rates.sum.total
         local eta = rates.goldPerHour and rates.goldPerHour > 0 and (g.gold - done) / rates.goldPerHour * 3600
-        return math.min(1, done / math.max(1, g.gold)), "Earn " .. ns.FormatMoney(g.gold), done < g.gold and eta or nil
+        return math.min(1, done / math.max(1, g.gold)), L["Earn "] .. ns.FormatMoney(g.gold), done < g.gold and eta or nil
     elseif g.kind == "kills" then
         local eta = rates.killsPerHour and rates.killsPerHour > 0 and (g.kills - stats.kills) / rates.killsPerHour * 3600
-        return math.min(1, stats.kills / math.max(1, g.kills)), g.kills .. " kills", stats.kills < g.kills and eta or nil
+        return math.min(1, stats.kills / math.max(1, g.kills)), g.kills .. L[" kills"], stats.kills < g.kills and eta or nil
     elseif g.kind == "level" then
         local level, cur, max = UnitLevel("player"), UnitXP("player"), UnitXPMax("player")
         if ns.IsSecret(cur) or ns.IsSecret(max) then return nil end
@@ -274,7 +275,7 @@ function ns.GoalProgress(stats, rates)
         local now = level + (max > 0 and cur / max or 0)
         local frac = (now - start) / math.max(0.01, target - start)
         local eta = (target == level + 1) and rates.levelIn or nil
-        return math.max(0, math.min(1, frac)), "Reach level " .. target, eta
+        return math.max(0, math.min(1, frac)), L["Reach level "] .. target, eta
     elseif g.kind == "item" and g.itemID and g.itemCount then
         local have = ns.ItemCount(stats, g.itemID)
         local perHour = ns.PerHour(have, rates.elapsed)

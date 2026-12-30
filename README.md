@@ -79,6 +79,9 @@ A farming and leveling tracker for **World of Warcraft: Forever** (interface `16
 - **AH price source:** Auctionator or TSM.
 - Finished sessions keep the loot value they ended with.
 
+## Languages
+Track'n'Trace follows your game client's language: English, German, French, Spanish (Spain and Mexico), Russian, Brazilian Portuguese and Italian. Any text without a translation is shown in English. Corrections are welcome: translations live in `TrackNTrace/Locales/<language>.lua`, one line per text.
+
 ## Installation
 
 ### WowUp

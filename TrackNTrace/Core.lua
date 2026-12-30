@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 ns.version = C_AddOns and C_AddOns.GetAddOnMetadata(ADDON, "Version") or "dev"
 if ns.version:find("^@") then ns.version = "dev" end
@@ -8,7 +9,7 @@ local MAX_LOG = 150
 local GUID_CACHE_LIMIT = 600
 ns.BUCKET = 300           -- timeline bucket length in seconds of session time
 ns.INSTANCE_LIMIT = 5     -- instances per hour on Forever
-ns.UNKNOWN_MOB = "Unknown (instance)"
+ns.UNKNOWN_MOB = L["Unknown (instance)"]
 
 -- Midnight/Forever "secret values": comparing, indexing or doing math on one
 -- throws, so every value coming from an event or Unit* call is checked first.
@@ -253,8 +254,8 @@ end
 ---------------------------------------------------------------------------
 
 ns.SOURCES = {
-    mob = "Mobs", skinning = "Skinning", mining = "Mining", herbalism = "Herbalism",
-    fishing = "Fishing", pickpocket = "Pick Pocket", chest = "Chests & objects", container = "Containers",
+    mob = L["Mobs"], skinning = L["Skinning"], mining = L["Mining"], herbalism = L["Herbalism"],
+    fishing = L["Fishing"], pickpocket = L["Pick Pocket"], chest = L["Chests & objects"], container = L["Containers"],
 }
 
 -- Classic spell IDs for gathering casts; names are looked up too, so other
@@ -441,8 +442,8 @@ end
 ---------------------------------------------------------------------------
 
 ns.LEDGER = {
-    loot = "Loot", quest = "Quests", vendor = "Vendor", repair = "Repairs", mail = "Mail & AH sales",
-    ah = "Auction house", flight = "Flights", training = "Training", trade = "Trade", other = "Other",
+    loot = L["Loot"], quest = L["Quests"], vendor = L["Vendor"], repair = L["Repairs"], mail = L["Mail & AH sales"],
+    ah = L["Auction house"], flight = L["Flights"], training = L["Training"], trade = L["Trade"], other = L["Other"],
 }
 
 local lastMoney
@@ -574,7 +575,7 @@ function ns.NewLap(reason)
     end
     table.insert(s.laps, { zone = CurrentZone(), start = snap, reason = reason,
         instance = reason == "instance" and CurrentZone() or nil })
-    if reason == "manual" then ns.Print("lap " .. #s.laps .. " started.") end
+    if reason == "manual" then ns.Print(L["lap "] .. #s.laps .. L[" started."]) end
     ns.Changed()
 end
 
@@ -621,7 +622,7 @@ function ns.StartSession(auto)
     c.session.laps = {}
     c.session.id = GetServerTime() .. "-" .. math.random(100000, 999999)
     ns.NewLap("start")
-    if not auto then ns.Print("new session started.") end
+    if not auto then ns.Print(L["new session started."]) end
     ns.Changed()
 end
 
@@ -647,7 +648,7 @@ function ns.StopSession(silent, noReport)
         while #c.history > MAX_HISTORY do table.remove(c.history) end
     end
     ns.Records:CheckRates(s, not noReport)
-    if not silent then ns.Print("session stopped.") end
+    if not silent then ns.Print(L["session stopped."]) end
     if not noReport and ns.db.settings.report and s.elapsed >= 60 then ns.Report:Show(s) end
     ns.Changed()
 end
@@ -676,7 +677,7 @@ function ns.RemoveItem(link)
     if c.session then c.session.items[link] = nil end
     local left = (c.allTime.items[link] or 0) - n
     c.allTime.items[link] = left > 0 and left or nil
-    ns.Print("removed " .. link .. " x" .. n .. " from your stats.")
+    ns.Print(L["removed "] .. link .. " x" .. n .. L[" from your stats."])
     ns.Changed()
 end
 
@@ -685,14 +686,14 @@ function ns.ToggleWatch(link)
     if not id then return end
     local w = ns.db.settings.watch
     w[id] = not w[id] or nil
-    ns.Print((w[id] and "watching " or "stopped watching ") .. link)
+    ns.Print((w[id] and L["watching "] or L["stopped watching "]) .. link)
     ns.Changed()
 end
 
 function ns.ToggleIgnoreMob(name)
     local ig = ns.db.settings.ignoredMobs
     ig[name] = not ig[name] or nil
-    ns.Print((ig[name] and "hiding " or "showing ") .. name .. " in lists and tooltips.")
+    ns.Print((ig[name] and L["hiding "] or L["showing "]) .. name .. L[" in lists and tooltips."])
     ns.Changed()
 end
 
@@ -712,7 +713,7 @@ end
 
 function ns.ResetAllTime()
     ns.char.allTime = NewStats()
-    ns.Print("all-time stats reset.")
+    ns.Print(L["all-time stats reset."])
     ns.Changed()
 end
 
@@ -778,7 +779,7 @@ end
 
 local function NameForGUID(guid)
     if not guid or IsSecret(guid) then return nil end
-    if guid:find("^Player%-") then return "Players (PvP)" end
+    if guid:find("^Player%-") then return L["Players (PvP)"] end
     if guidNames[guid] then return guidNames[guid] end
     for _, unit in ipairs({ "target", "mouseover", "focus" }) do
         if SameGUID(UnitGUID(unit), guid) then
@@ -860,7 +861,7 @@ function H.PLAYER_ENTERING_WORLD(isInitialLogin)
         if ns.db.settings.autoSession then
             ns.StartSession(true)
         elseif ns.char.session then
-            ns.Print("resuming your session.")
+            ns.Print(L["resuming your session."])
         end
     end
     CheckInstance()
@@ -1131,8 +1132,8 @@ function H.UPDATE_EXHAUSTION()
     if IsSecret(rested) then return end
     rested = rested or 0
     if lastRested and lastRested > 0 and rested == 0 and ns.db.settings.rested.alert then
-        ns.Alerts:Toast({ icon = "Interface\\Icons\\Spell_Nature_Sleep", title = "Rested XP used up",
-            sub = "Kills give normal XP from now on  ·  rest in an inn to build it up", color = ns.UI.C.xp })
+        ns.Alerts:Toast({ icon = "Interface\\Icons\\Spell_Nature_Sleep", title = L["Rested XP used up"],
+            sub = L["Kills give normal XP from now on  ·  rest in an inn to build it up"], color = ns.UI.C.xp })
     end
     lastRested = rested
 end
@@ -1188,14 +1189,14 @@ SlashCmdList.TRACKNTRACE = function(input)
         if id and count then
             local g = ns.db.settings.goal
             g.kind, g.itemID, g.itemLink, g.itemCount = "item", id, link, count
-            ns.Print("goal: loot " .. count .. "x " .. link)
+            ns.Print(L["goal: loot "] .. count .. "x " .. link)
             ns.Changed()
         else
             ns.Print("usage: /tnt goal <shift-click item> <count>")
         end
     elseif cmd == "debug" then
         local _, _, _, toc = GetBuildInfo()
-        ns.Print("version " .. ns.version .. "  ·  interface " .. tostring(toc) .. "  ·  prices: " .. (ns.AuctionSource() or "vendor only"))
+        ns.Print("version " .. ns.version .. "  ·  interface " .. tostring(toc) .. "  ·  prices: " .. (ns.AuctionSource() or L["vendor only"]))
         ns.Print("secret values seen " .. ns.secretHits .. "  ·  kills waiting for a corpse " .. hiddenKills
             .. "  ·  corpses " .. lootedCount .. "  ·  kill events " .. killedCount)
         ns.Print("characters " .. (function() local n = 0 for _ in pairs(ns.db.chars) do n = n + 1 end return n end)()

@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- "Ready to ding": XP waiting in quests you can turn in, and an alert when
 -- it is enough to level.
@@ -38,9 +39,9 @@ function Q:Update()
         announcedLevel = level
         ns.Alerts:Toast({
             icon = ICON, color = ns.UI.C.good,
-            title = "Ready to ding",
-            sub = "Turn in " .. self.readyCount .. (self.readyCount == 1 and " quest" or " quests")
-                .. " for " .. ns.FormatNumber(self.readyXP) .. " XP and reach level " .. (level + 1),
+            title = L["Ready to ding"],
+            sub = L["Turn in "] .. self.readyCount .. (self.readyCount == 1 and L[" quest"] or L[" quests"])
+                .. L[" for "] .. ns.FormatNumber(self.readyXP) .. L[" XP and reach level "] .. (level + 1),
         })
     end
 end

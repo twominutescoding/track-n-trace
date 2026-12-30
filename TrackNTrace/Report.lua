@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- Report card shown when a session ends, with buttons to share it.
 local Report = {}
@@ -36,7 +37,7 @@ function Report:Build()
     mark:SetPoint("TOPLEFT", PAD, -12)
     local title = UI.Text(f, 13, C.text)
     title:SetPoint("LEFT", mark, "RIGHT", 8, 0)
-    title:SetText("Session report")
+    title:SetText(L["Session report"])
     local close = UI.Button(f, 20, 18, false, 11)
     close:SetPoint("TOPRIGHT", -8, -9)
     close.text:SetText("x")
@@ -71,9 +72,9 @@ function Report:Build()
 
     self.buttons = {}
     local defs = {
-        { "Share to party", function() Report:Share("group") end },
-        { "Share to guild", function() Report:Share("GUILD") end },
-        { "Export", function() ns.Export:Session(Report.session) end },
+        { L["Share to party"], function() Report:Share("group") end },
+        { L["Share to guild"], function() Report:Share("GUILD") end },
+        { L["Export"], function() ns.Export:Session(Report.session) end },
     }
     local bw = (W - 2 * PAD - 8) / 3
     for i, d in ipairs(defs) do
@@ -119,7 +120,7 @@ local function BestLap(s)
     return best, bestStats
 end
 
-local RECORD_TEXT = { gph = "gold/h", xph = "XP/h", kph = "kills/h", drop = "biggest drop", level = "fastest level" }
+local RECORD_TEXT = { gph = "gold/h", xph = "XP/h", kph = "kills/h", drop = L["biggest drop"], level = L["fastest level"] }
 
 function Report:Show(s)
     if not self.frame then self:Build() end
@@ -131,30 +132,30 @@ function Report:Show(s)
     self.when:SetText((s.label and (s.label .. "  ·  ") or "") .. date("%a %d.%m. %H:%M", s.startTime)
         .. "  ·  " .. ns.FormatDuration(r.elapsed))
     self.total:SetText(ns.FormatMoney(r.sum.total))
-    self.rate:SetText(r.goldPerHour and (ns.FormatMoney(r.goldPerHour) .. " / hour") or "")
+    self.rate:SetText(r.goldPerHour and (ns.FormatMoney(r.goldPerHour) .. L[" / hour"]) or "")
     local avg = AverageGPH(s)
     if avg and avg > 0 and r.goldPerHour then
         local diff = (r.goldPerHour - avg) / avg
         local color = diff >= 0 and "|cff5cd68c+" or "|cfff07373"
-        self.vs:SetText(color .. math.floor(diff * 100 + 0.5) .. "%|r vs your average")
+        self.vs:SetText(color .. math.floor(diff * 100 + 0.5) .. L["%|r vs your average"])
     else
-        self.vs:SetText("first session to compare")
+        self.vs:SetText(L["first session to compare"])
     end
 
     local rows = {
-        { "Kills", ns.FormatNumber(s.kills) .. (r.killsPerHour and ("  |cff8c94a6" .. ns.FormatNumber(r.killsPerHour) .. "/h|r") or "") },
-        { "Experience", ns.FormatNumber(s.xp) .. (r.xpPerHour and ("  |cff8c94a6" .. ns.FormatNumber(r.xpPerHour) .. "/h|r") or "") },
-        { "Raw gold", ns.FormatMoney(s.copper) },
-        { "Loot value", ns.FormatMoney(r.sum.gearValue + r.sum.otherValue) },
+        { L["Kills"], ns.FormatNumber(s.kills) .. (r.killsPerHour and ("  |cff8c94a6" .. ns.FormatNumber(r.killsPerHour) .. "/h|r") or "") },
+        { L["Experience"], ns.FormatNumber(s.xp) .. (r.xpPerHour and ("  |cff8c94a6" .. ns.FormatNumber(r.xpPerHour) .. "/h|r") or "") },
+        { L["Raw gold"], ns.FormatMoney(s.copper) },
+        { L["Loot value"], ns.FormatMoney(r.sum.gearValue + r.sum.otherValue) },
     }
-    if s.levels and s.levels > 0 then rows[#rows + 1] = { "Levels", "+" .. s.levels } end
-    if s.deaths and s.deaths > 0 then rows[#rows + 1] = { "Deaths", s.deaths } end
-    if s.bestDrop then rows[#rows + 1] = { "Best drop", (s.bestDrop.link:gsub("[%[%]]", "")) } end
+    if s.levels and s.levels > 0 then rows[#rows + 1] = { L["Levels"], "+" .. s.levels } end
+    if s.deaths and s.deaths > 0 then rows[#rows + 1] = { L["Deaths"], s.deaths } end
+    if s.bestDrop then rows[#rows + 1] = { L["Best drop"], (s.bestDrop.link:gsub("[%[%]]", "")) } end
     local mob = BestMob(s)
-    if mob then rows[#rows + 1] = { "Best mob", mob.name .. "  |cff8c94a6" .. ns.FormatMoney(mob.perKill) .. "/kill|r" } end
+    if mob then rows[#rows + 1] = { L["Best mob"], mob.name .. "  |cff8c94a6" .. ns.FormatMoney(mob.perKill) .. "/kill|r" } end
     local lap, lapStats = BestLap(s)
     if lap then
-        rows[#rows + 1] = { "Best lap", "#" .. lap .. " " .. (s.laps[lap].zone or "") .. "  |cff8c94a6" .. ns.FormatMoney(lapStats.goldPerHour) .. "/h|r" }
+        rows[#rows + 1] = { L["Best lap"], "#" .. lap .. " " .. (s.laps[lap].zone or "") .. "  |cff8c94a6" .. ns.FormatMoney(lapStats.goldPerHour) .. "/h|r" }
     end
     if s.records and next(s.records) then
         local names = {}
@@ -185,13 +186,13 @@ function Report:ChatLine(s)
     local r = ns.Rates(s, s == ns.char.session)
     local parts = {
         "Track'n'Trace: " .. ns.FormatDuration(r.elapsed),
-        ns.FormatNumber(s.kills) .. " kills",
-        Plain(ns.FormatMoney(r.sum.total)) .. " earned" .. (r.goldPerHour and (" (" .. Plain(ns.FormatMoney(r.goldPerHour)) .. "/h)") or ""),
+        ns.FormatNumber(s.kills) .. L[" kills"],
+        Plain(ns.FormatMoney(r.sum.total)) .. L[" earned"] .. (r.goldPerHour and (" (" .. Plain(ns.FormatMoney(r.goldPerHour)) .. "/h)") or ""),
     }
     if r.xpPerHour and r.xpPerHour > 0 then parts[#parts + 1] = ns.FormatNumber(r.xpPerHour) .. " xp/h" end
     local line = table.concat(parts, " | ")
     if s.bestDrop and #line + #s.bestDrop.link < 240 then
-        line = line .. " | best drop " .. s.bestDrop.link
+        line = line .. L[" | best drop "] .. s.bestDrop.link
     end
     return line
 end

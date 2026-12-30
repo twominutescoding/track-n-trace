@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- Farm Coach: your zones ranked by what they paid across all characters,
 -- your pace against your usual rate in the current zone, and a nudge to a
@@ -113,14 +114,14 @@ function Coach:Check(session)
     lap.coached = true
     local sub
     if best then
-        sub = "Try " .. best.zone .. ": "
-            .. (leveling and (ns.FormatNumber(best.xph) .. " xp/h") or (ns.FormatMoney(best.gph) .. "/h")) .. " for you"
+        sub = L["Try "] .. best.zone .. ": "
+            .. (leveling and (ns.FormatNumber(best.xph) .. " xp/h") or (ns.FormatMoney(best.gph) .. "/h")) .. L[" for you"]
     else
-        sub = "Your usual here is " .. ns.FormatMoney(p.usual) .. "/h"
+        sub = L["Your usual here is "] .. ns.FormatMoney(p.usual) .. "/h"
     end
     ns.Alerts:Toast({
         icon = COACH_ICON, color = ns.UI.C.warn,
-        title = "This spot is drying up  " .. math.floor(p.ratio * 100 + 0.5) .. "%",
+        title = L["This spot is drying up  "] .. math.floor(p.ratio * 100 + 0.5) .. "%",
         sub = sub,
     })
 end
@@ -133,17 +134,17 @@ function Coach:Rows()
     for i, m in ipairs(self:Ranked()) do
         local near = m.level and not ns.IsSecret(level) and math.abs(m.level - level) <= LEVEL_RANGE
         rows[#rows + 1] = {
-            name = "#" .. i .. "  " .. m.zone .. (m.zone == here and "  |cff5cd68chere|r" or "")
-                .. (m.level and ("  |cff8c94a6lv " .. math.floor(m.level + 0.5) .. "|r") or ""),
+            name = "#" .. i .. "  " .. m.zone .. (m.zone == here and L["  |cff5cd68chere|r"] or "")
+                .. (m.level and (L["  |cff8c94a6lv "] .. math.floor(m.level + 0.5) .. "|r") or ""),
             icon = "Interface\\Icons\\INV_Misc_Map_01",
             countText = (ns.FormatNumber(m.xph / 1000) .. "k xp/h"),
             valueText = ns.FormatMoney(m.gph) .. "|cff8c94a6/h|r",
             tip = {
-                { "Time farmed", ns.FormatDuration(m.t) },
-                { "Kills / hour", ns.FormatNumber(m.kph) },
-                { "Experience / hour", ns.FormatNumber(m.xph) },
-                { "Average level", m.level and string.format("%.1f", m.level) or "-" },
-                { "Good for your level", near and "yes" or (m.level and "no" or "-") },
+                { L["Time farmed"], ns.FormatDuration(m.t) },
+                { L["Kills / hour"], ns.FormatNumber(m.kph) },
+                { L["Experience / hour"], ns.FormatNumber(m.xph) },
+                { L["Average level"], m.level and string.format("%.1f", m.level) or "-" },
+                { L["Good for your level"], near and "yes" or (m.level and "no" or "-") },
             },
         }
     end

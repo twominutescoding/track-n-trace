@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 - 2026-12-30
+- Translations: German, French, Spanish (Spain and Mexico), Russian, Brazilian Portuguese and Italian. The addon follows your game client's language and falls back to English.
+- Localized addon descriptions in the addon list.
+
 ## 0.6.1 - 2026-12-30
 - Clearer wording: ctrl-right-click on an item now says "remove from stats".
 

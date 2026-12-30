@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- Party leaderboard: group members running Track'n'Trace share their
 -- session rates through addon messages.

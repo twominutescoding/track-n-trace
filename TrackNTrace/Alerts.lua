@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- Toasts for drops worth at least the configured threshold (per item).
 local Alerts = {}
@@ -128,11 +129,11 @@ function Alerts:Show(link, count, unit, vendor, ah, epic)
     local _, _, _, _, icon = C_Item.GetItemInfoInstant(link)
     local source = (ah and ah >= (vendor or 0)) and "auction" or "vendor"
     local value = ns.FormatMoney(unit) .. " " .. source
-    if count > 1 then value = value .. "  ·  " .. ns.FormatMoney(unit * count) .. " total" end
+    if count > 1 then value = value .. "  ·  " .. ns.FormatMoney(unit * count) .. L[" total"] end
     self:Toast({
         icon = icon, color = { r, g, b },
         title = (link:gsub("[%[%]]", "")) .. (count > 1 and ("  |cff8c94a6x" .. count .. "|r") or ""),
-        sub = (epic and "|cffff8000Huge drop|r  ·  " or "Valuable drop  ·  ") .. value,
+        sub = (epic and L["|cffff8000Huge drop|r  ·  "] or L["Valuable drop  ·  "]) .. value,
         item = { link = link, vendor = vendor, ah = ah }, epic = epic,
     })
 end

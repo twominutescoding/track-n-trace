@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 local MM = {}
 ns.Minimap = MM
@@ -93,21 +94,21 @@ function MM:ShowTooltip(owner, anchor)
     if s then
         local r = ns.Rates(s, true)
         local function Line(label, value) GameTooltip:AddDoubleLine(label, value, 0.6, 0.6, 0.6, 1, 1, 1) end
-        Line("Session", ns.FormatDuration(r.elapsed) .. (s.paused and "  (paused)" or ""))
-        Line("Kills", ns.FormatNumber(s.kills))
-        Line("Raw gold", ns.FormatMoney(s.copper))
-        Line("Loot value", ns.FormatMoney(r.sum.gearValue + r.sum.otherValue))
-        Line("Gold / hour", r.goldPerHour and ns.FormatMoney(r.goldPerHour) or "-")
-        Line("Last 15 min", r.trendPerHour and (ns.FormatMoney(r.trendPerHour) .. " / hour") or "-")
-        Line("Experience", ns.FormatNumber(s.xp))
-        Line("XP / hour", r.xpPerHour and ns.FormatNumber(r.xpPerHour) or "-")
-        if r.killsToLevel then Line("Kills to level", ns.FormatNumber(r.killsToLevel)) end
-        if r.restedKills then Line("Rested lasts", r.restedKills .. " kills") end
+        Line(L["Session"], ns.FormatDuration(r.elapsed) .. (s.paused and L["  (paused)"] or ""))
+        Line(L["Kills"], ns.FormatNumber(s.kills))
+        Line(L["Raw gold"], ns.FormatMoney(s.copper))
+        Line(L["Loot value"], ns.FormatMoney(r.sum.gearValue + r.sum.otherValue))
+        Line(L["Gold / hour"], r.goldPerHour and ns.FormatMoney(r.goldPerHour) or "-")
+        Line(L["Last 15 min"], r.trendPerHour and (ns.FormatMoney(r.trendPerHour) .. L[" / hour"]) or "-")
+        Line(L["Experience"], ns.FormatNumber(s.xp))
+        Line(L["XP / hour"], r.xpPerHour and ns.FormatNumber(r.xpPerHour) or "-")
+        if r.killsToLevel then Line(L["Kills to level"], ns.FormatNumber(r.killsToLevel)) end
+        if r.restedKills then Line(L["Rested lasts"], r.restedKills .. L[" kills"]) end
     else
-        GameTooltip:AddLine("No active session", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine(L["No active session"], 0.6, 0.6, 0.6)
     end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("Left-click: open  ·  Right-click: start/stop session  ·  Drag: move", 0.5, 0.5, 0.5, true)
+    GameTooltip:AddLine(L["Left-click: open  ·  Right-click: start/stop session  ·  Drag: move"], 0.5, 0.5, 0.5, true)
     GameTooltip:Show()
 end
 

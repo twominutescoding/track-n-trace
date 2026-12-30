@@ -1,8 +1,15 @@
 ## Interface: 16001
 ## Title: Track'n'Trace
 ## Notes: Farming and leveling tracker for WoW Forever: kills, loot value, gold and XP per hour, records, party board and a farm coach.
+## Notes-deDE: Farm- und Leveling-Tracker für WoW Forever: Kills, Beutewert, Gold und EP pro Stunde, Rekorde, Gruppenrangliste und Farm-Coach.
+## Notes-frFR: Suivi de farm et de montée de niveau pour WoW Forever : victimes, valeur du butin, or et XP par heure, records, classement de groupe et coach.
+## Notes-esES: Registro de farmeo y subida de nivel para WoW Forever: muertes, valor del botín, oro y PE por hora, récords, clasificación de grupo y coach.
+## Notes-esMX: Registro de farmeo y subida de nivel para WoW Forever: muertes, valor del botín, oro y PE por hora, récords, clasificación de grupo y coach.
+## Notes-ruRU: Трекер фарма и прокачки для WoW Forever: убийства, стоимость добычи, золото и опыт в час, рекорды, таблица группы и тренер.
+## Notes-ptBR: Rastreador de farm e nível para WoW Forever: abates, valor do saque, ouro e XP por hora, recordes, placar do grupo e coach.
+## Notes-itIT: Tracker di farm e livellamento per WoW Forever: uccisioni, valore del bottino, oro e PE all'ora, record, classifica di gruppo e coach.
 ## Author: Joke
-## Version: 0.6.1
+## Version: 0.7.0
 ## SavedVariables: TrackNTraceDB
 ## OptionalDeps: Auctionator, TradeSkillMaster
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02
@@ -10,6 +17,13 @@
 ## AddonCompartmentFuncOnEnter: TrackNTrace_OnCompartmentEnter
 ## AddonCompartmentFuncOnLeave: TrackNTrace_OnCompartmentLeave
 
+Locales.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
+Locales\ruRU.lua
+Locales\ptBR.lua
+Locales\itIT.lua
 Core.lua
 Pricing.lua
 UI.lua

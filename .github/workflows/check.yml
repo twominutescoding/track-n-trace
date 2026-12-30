@@ -14,9 +14,12 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq lua5.1
-          for f in TrackNTrace/*.lua; do luac5.1 -p "$f"; done
+          for f in TrackNTrace/*.lua TrackNTrace/Locales/*.lua; do luac5.1 -p "$f"; done
       - name: Check TOC lists every file
         run: |
           for f in TrackNTrace/*.lua; do
             grep -qx "$(basename "$f")" TrackNTrace/TrackNTrace.toc || { echo "missing in TOC: $f"; exit 1; }
+          done
+          for f in TrackNTrace/Locales/*.lua; do
+            grep -qxF "Locales\\$(basename "$f")" TrackNTrace/TrackNTrace.toc || { echo "missing in TOC: $f"; exit 1; }
           done

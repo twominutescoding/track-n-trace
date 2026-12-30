@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 -- Bag space forecast: how fast loot fills your bags, and a warning before
 -- they are full.
@@ -57,8 +58,8 @@ function B:Check(free)
     if free <= LOW_SLOTS then
         if not warnedLow then
             warnedLow = true
-            ns.Alerts:Toast({ icon = BAG_ICON, title = "Bags almost full",
-                sub = free == 0 and "No free slots left" or (free .. (free == 1 and " slot" or " slots") .. " left"),
+            ns.Alerts:Toast({ icon = BAG_ICON, title = L["Bags almost full"],
+                sub = free == 0 and L["No free slots left"] or (free .. (free == 1 and L[" slot"] or L[" slots"]) .. L[" left"]),
                 color = ns.UI.C.warn })
         end
     else
@@ -67,8 +68,8 @@ function B:Check(free)
     if minutes and minutes <= s.minutes and free > LOW_SLOTS then
         if not warnedForecast then
             warnedForecast = true
-            ns.Alerts:Toast({ icon = BAG_ICON, title = "Bags full in ~" .. math.max(1, math.floor(minutes + 0.5)) .. " min",
-                sub = free .. " slots left  ·  time for a vendor run", color = ns.UI.C.warn })
+            ns.Alerts:Toast({ icon = BAG_ICON, title = L["Bags full in ~"] .. math.max(1, math.floor(minutes + 0.5)) .. L[" min"],
+                sub = free .. L[" slots left  ·  time for a vendor run"], color = ns.UI.C.warn })
         end
     elseif not minutes or minutes > s.minutes * 1.5 then
         warnedForecast = false
@@ -90,5 +91,5 @@ end
 -- "12 free · ~14m"
 function B:Text()
     local minutes, free = self:Forecast()
-    return free .. " free" .. (minutes and ("  ·  ~" .. ns.FormatDuration(minutes * 60)) or "")
+    return free .. L[" free"] .. (minutes and ("  ·  ~" .. ns.FormatDuration(minutes * 60)) or "")
 end
