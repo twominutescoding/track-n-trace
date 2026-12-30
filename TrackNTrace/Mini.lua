@@ -8,7 +8,7 @@ ns.Mini = Mini
 local W = 260
 local PAD = 10
 local ROW_H = 18
-local STAT_ROWS = 10
+local STAT_ROWS = 13
 local FEED_ROWS = 8
 
 local COIN_ICON = "Interface\\Icons\\INV_Misc_Coin_01"
@@ -228,6 +228,12 @@ function Mini:Refresh()
         rows[#rows + 1] = { "Goal", ns.FormatPercent(frac) .. (eta and ("  |cff8c94a6~" .. ns.FormatDuration(eta) .. "|r") or "") }
     end
     rows[#rows + 1] = { "Bags", ns.Bags:Text() }
+    for id in pairs(ns.db.settings.watch) do
+        if #rows < STAT_ROWS - 1 then
+            local name = C_Item.GetItemInfo(id) or ("item " .. id)
+            rows[#rows + 1] = { "|cffffc23d" .. name .. "|r", ns.FormatNumber(ns.ItemCount(stats, id)) .. "x" }
+        end
+    end
     local n, nextIn = ns.InstanceStatus()
     if n > 0 then
         rows[#rows + 1] = { "Instances", n .. "/" .. ns.INSTANCE_LIMIT

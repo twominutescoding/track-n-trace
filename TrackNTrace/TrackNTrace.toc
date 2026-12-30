@@ -2,7 +2,7 @@
 ## Title: Track'n'Trace
 ## Notes: Farming and leveling tracker for WoW Forever: kills, loot value, gold and XP per hour, records, party board and a farm coach.
 ## Author: Joke
-## Version: 0.5.1
+## Version: 0.6.0
 ## SavedVariables: TrackNTraceDB
 ## OptionalDeps: Auctionator, TradeSkillMaster
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02
@@ -24,4 +24,6 @@ Report.lua
 Bags.lua
 Party.lua
 Coach.lua
+Merchant.lua
+Quests.lua
 Minimap.lua

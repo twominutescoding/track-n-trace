@@ -6,7 +6,8 @@ ns.Alerts = Alerts
 
 local MAX_TOASTS = 3
 local TOAST_W, TOAST_H = 290, 46
-local SOUNDS = { "UI_EPICLOOT_TOAST", "IG_BACKPACK_COIN_SELECT" }
+local SOUNDS = { "IG_BACKPACK_COIN_SELECT", "UI_EPICLOOT_TOAST" }
+local EPIC_SOUNDS = { "UI_LEGENDARY_LOOT_TOAST", "UI_EPICLOOT_TOAST" }
 local TEST_LINK = "|cffffffff|Hitem:6948::::::::1:::::::::|h[Hearthstone]|h|r"
 
 function Alerts:Build()
@@ -85,9 +86,9 @@ function Alerts:Stack()
     end
 end
 
-local function PlayAlertSound()
+local function PlayAlertSound(epic)
     if not SOUNDKIT then return end
-    for _, name in ipairs(SOUNDS) do
+    for _, name in ipairs(epic and EPIC_SOUNDS or SOUNDS) do
         if SOUNDKIT[name] then
             PlaySound(SOUNDKIT[name])
             return
@@ -118,10 +119,10 @@ function Alerts:Toast(opts)
     t:Show()
     t.anim:Stop()
     t.anim:Play()
-    if ns.db.settings.alerts.sound then PlayAlertSound() end
+    if ns.db.settings.alerts.sound then PlayAlertSound(opts.epic) end
 end
 
-function Alerts:Show(link, count, unit, vendor, ah)
+function Alerts:Show(link, count, unit, vendor, ah, epic)
     local quality = ns.Quality(link)
     local r, g, b = ns.UI.QualityColor(quality)
     local _, _, _, _, icon = C_Item.GetItemInfoInstant(link)
@@ -131,15 +132,15 @@ function Alerts:Show(link, count, unit, vendor, ah)
     self:Toast({
         icon = icon, color = { r, g, b },
         title = (link:gsub("[%[%]]", "")) .. (count > 1 and ("  |cff8c94a6x" .. count .. "|r") or ""),
-        sub = "Valuable drop  ·  " .. value,
-        item = { link = link, vendor = vendor, ah = ah },
+        sub = (epic and "|cffff8000Huge drop|r  ·  " or "Valuable drop  ·  ") .. value,
+        item = { link = link, vendor = vendor, ah = ah }, epic = epic,
     })
 end
 
 function Alerts:Check(link, count, unit, vendor, ah)
     local s = ns.db.settings.alerts
     if not s.enabled or not self.anchor or not unit or unit < s.threshold then return end
-    self:Show(link, count, unit, vendor, ah)
+    self:Show(link, count, unit, vendor, ah, unit >= s.threshold * (s.epic or 5))
 end
 
 -- Shows the most valuable item of the session, or a Hearthstone if none.

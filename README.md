@@ -35,6 +35,25 @@ A farming and leveling tracker for **World of Warcraft: Forever** (interface `16
 - **Pace:** your gold per hour over the last 15 minutes against your usual rate in this zone. It is shown in the HUD, the compact window and the Coach list.
 - **Drying-up alert:** after 15 minutes of a lap, if you're 40% below your usual rate here, Coach suggests a better zone. That's the best gold per hour at max level, or the best XP per hour near your level while leveling.
 
+### New in 0.6
+- **Dungeon runs:** each instance visit is recorded with its time, gold, XP and kills.
+- **Days:** time played, gold and XP for every day.
+- **Smarter clock:** time at merchants, mailboxes, the auction house and the bank doesn't count.
+- **Leveling:** XP per kill and kills to level for each mob. A "Ready to ding" alert tells you when turning in completed quests will level you, and another alert tells you when rested XP runs out.
+- **At the merchant:** optionally sell grey items and repair automatically.
+- **More price sources:** Auctioneer and Oribos Exchange.
+- **Tools:**
+  - two alert tiers,
+  - item goals,
+  - watched items,
+  - hiding mobs and removing wrong drops,
+  - deleting sessions,
+  - search in every list,
+  - Wowhead links,
+  - HUD opacity and click-through,
+  - gold on all characters,
+  - `/tnt debug`.
+
 ### Windows
 - **Main window** (`/tnt`) with Session, All time, History and Settings tabs.
   - **Session:** stat cards (hover them for details), a goal bar, a 5-minute timeline and a list. The list can show gear, loot, mobs, sources, zones, ledger, laps or party.

@@ -25,6 +25,12 @@ function ns.AuctionSource()
     if TSM_API and TSM_API.GetCustomPriceValue and TSM_API.ToItemString then
         return "TSM"
     end
+    if AucAdvanced and AucAdvanced.API and AucAdvanced.API.GetMarketValue then
+        return "Auctioneer"
+    end
+    if OEMarketInfo then
+        return "Oribos Exchange"
+    end
 end
 
 -- Raw auction price, ignoring prices older than the stale limit.
@@ -42,6 +48,14 @@ function ns.AuctionPrice(link)
     elseif source == "TSM" then
         ok, price = pcall(function()
             return TSM_API.GetCustomPriceValue("dbminbuyout", TSM_API.ToItemString(link))
+        end)
+    elseif source == "Auctioneer" then
+        ok, price = pcall(AucAdvanced.API.GetMarketValue, link)
+    elseif source == "Oribos Exchange" then
+        ok, price = pcall(function()
+            local t = {}
+            OEMarketInfo(link, t)
+            return t.market or t.region
         end)
     end
     if ok and type(price) == "number" and price > 0 then return price end
@@ -261,6 +275,12 @@ function ns.GoalProgress(stats, rates)
         local frac = (now - start) / math.max(0.01, target - start)
         local eta = (target == level + 1) and rates.levelIn or nil
         return math.max(0, math.min(1, frac)), "Reach level " .. target, eta
+    elseif g.kind == "item" and g.itemID and g.itemCount then
+        local have = ns.ItemCount(stats, g.itemID)
+        local perHour = ns.PerHour(have, rates.elapsed)
+        local eta = perHour and perHour > 0 and (g.itemCount - have) / perHour * 3600
+        local name = g.itemLink and g.itemLink:match("%[(.-)%]") or ("item " .. g.itemID)
+        return math.min(1, have / math.max(1, g.itemCount)), g.itemCount .. "x " .. name, have < g.itemCount and eta or nil
     end
 end
 
@@ -310,17 +330,26 @@ end
 ---------------------------------------------------------------------------
 
 -- Rows of { name, kills, corpses, value, perKill, empty } sorted by kills.
-function ns.MobRows(stats)
+function ns.MobRows(stats, includeIgnored)
     local rows = {}
+    local ignored = ns.db.settings.ignoredMobs
+    local total = 0
+    for _, m in pairs(stats.mobLoot) do total = total + m.copper + m.value end
     for name, kills in pairs(stats.mobs) do
         local m = stats.mobLoot[name] or { corpses = 0, copper = 0, value = 0 }
         local value = m.copper + m.value
-        rows[#rows + 1] = {
-            name = name, count = kills, corpses = m.corpses, value = value,
-            perKill = kills > 0 and value / kills or 0,
-            empty = kills > 0 and math.max(0, 1 - m.corpses / kills) or 0,
-            drops = m.drops,
-        }
+        local x = stats.mobXP and stats.mobXP[name]
+        if not ignored[name] or includeIgnored then
+            rows[#rows + 1] = {
+                name = name, count = kills, corpses = m.corpses, value = value,
+                perKill = kills > 0 and value / kills or 0,
+                empty = kills > 0 and math.max(0, 1 - m.corpses / kills) or 0,
+                drops = m.drops,
+                share = total > 0 and value / total or 0,
+                xpPerKill = x and x.n > 0 and x.xp / x.n or nil,
+                ignored = ignored[name],
+            }
+        end
     end
     table.sort(rows, function(a, b)
         if a.count ~= b.count then return a.count > b.count end

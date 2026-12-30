@@ -18,13 +18,20 @@ end
 local function MobLines(tooltip, name)
     local stats = ns.char.allTime
     local kills = stats.mobs[name]
-    if not kills then return end
+    if not kills or ns.db.settings.ignoredMobs[name] then return end
     local m = stats.mobLoot[name] or { corpses = 0, copper = 0, value = 0, drops = {} }
     local value = m.copper + m.value
     tooltip:AddLine(" ")
     tooltip:AddDoubleLine("Track'n'Trace", ns.FormatNumber(kills) .. " kills", 1, 0.76, 0.24, 1, 1, 1)
     if value > 0 then Line(tooltip, "Value per kill", ns.FormatMoney(value / kills)) end
     if m.corpses > 0 then Line(tooltip, "Empty corpses", ns.FormatPercent(math.max(0, 1 - m.corpses / kills))) end
+    local x = stats.mobXP[name]
+    if x and x.n > 0 then
+        local per = x.xp / x.n
+        local left = UnitXPMax("player") - UnitXP("player")
+        Line(tooltip, "XP per kill", ns.FormatNumber(per)
+            .. ((not ns.IsSecret(left) and left > 0) and ("  ·  " .. ns.FormatNumber(math.ceil(left / per)) .. " to level") or ""))
+    end
     if m.corpses >= MIN_CORPSES then
         for _, d in ipairs(ns.UI.TopDrops(m.drops, m.corpses, 3)) do
             Line(tooltip, d.name, ns.FormatPercent(d.rate))

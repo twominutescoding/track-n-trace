@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 - 2026-12-30
+- Dungeon runs: entering an instance starts a lap, and finished runs are listed under All time > Runs.
+- Days list: time played, gold and XP per day.
+- Clock pauses at merchants, mailboxes, the auction house and the bank.
+- Mob tooltips and lists show XP per kill, kills to level and each mob's share of your loot value.
+- "Ready to ding" alert when completed quests in your log are enough to level, and a rested XP used-up alert.
+- Optional auto-sell of grey items and auto-repair at merchants.
+- Auctioneer and Oribos Exchange price sources.
+- Huge drop alert tier with its own sound.
+- Item goals (`/tnt goal <item> <count>`), watched items in the compact window, hiding mobs, removing a wrong drop and deleting sessions.
+- Search box for every list, Wowhead links (ctrl-click), HUD opacity and click-through, gold on all characters, items per hour and time in a group.
+- `/tnt debug` diagnostics.
+
 ## 0.5.1 - 2026-12-30
 - Release zip is now named `TrackNTrace-vX.Y.Z-forever.zip` and includes a `TrackNTrace_Forever.toc`, so WowUp recognises it as a WoW Forever addon.
 

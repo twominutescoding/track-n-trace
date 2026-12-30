@@ -12,8 +12,13 @@ ns.UNKNOWN_MOB = "Unknown (instance)"
 
 -- Midnight/Forever "secret values": comparing, indexing or doing math on one
 -- throws, so every value coming from an event or Unit* call is checked first.
+ns.secretHits = 0
 local function IsSecret(v)
-    return issecretvalue ~= nil and issecretvalue(v) == true
+    if issecretvalue ~= nil and issecretvalue(v) == true then
+        ns.secretHits = ns.secretHits + 1
+        return true
+    end
+    return false
 end
 ns.IsSecret = IsSecret
 
@@ -26,6 +31,7 @@ local DEFAULTS = {
     report = true,            -- report card when a session ends
     autoLap = true,           -- new lap when the zone changes
     pauseAFK = true,
+    pauseAtVendor = true,     -- merchant, mail, AH and bank time doesn't count
     idleMinutes = 5,          -- 0 = off
     listMode = "gear",
     hideGrey = false,
@@ -33,14 +39,18 @@ local DEFAULTS = {
     minimap = { hide = false, angle = 220 },
     frame = { point = "CENTER", x = 0, y = 0 },
     mini = { expanded = false, tab = "recent" },
-    hud = { show = true, locked = false, hideInCombat = false },
-    alerts = { enabled = true, sound = true, threshold = 50000 },
+    hud = { show = true, locked = false, hideInCombat = false, alpha = 1, clickThrough = false },
+    alerts = { enabled = true, sound = true, threshold = 50000, epic = 5 }, -- epic tier = threshold x epic
     tooltips = { enabled = true, shift = false },
     price = { mode = "best", ahCut = true, disenchant = false, staleDays = 7 },
     goal = { kind = "off", gold = 500000, kills = 200, level = 0 },
     itemRules = {},           -- itemID -> "vendor" | "exclude" | copper
     bags = { warn = true, minutes = 10 },
     coach = { alerts = true },
+    merchant = { sellGreys = false, repair = false },
+    rested = { alert = true },
+    ignoredMobs = {},         -- mob name -> true
+    watch = {},               -- itemID -> true
     party = { share = true },
 }
 
@@ -56,9 +66,9 @@ end
 
 local STAT_FIELDS = {
     elapsed = 0, kills = 0, killingBlows = 0, xp = 0, levels = 0, copper = 0,
-    deaths = 0, combat = 0, xpMob = 0, xpMobBase = 0, xpKills = 0, xpQuest = 0,
+    deaths = 0, combat = 0, xpMob = 0, xpMobBase = 0, xpKills = 0, xpQuest = 0, groupTime = 0,
 }
-local STAT_TABLES = { "items", "mobs", "mobLoot", "sources", "zones", "ledger" }
+local STAT_TABLES = { "items", "mobs", "mobLoot", "sources", "zones", "ledger", "mobXP", "days" }
 
 -- Fills fields added in later versions, so old saved stats keep working.
 function ns.EnsureStats(s)
@@ -104,6 +114,18 @@ local function CurrentZone()
 end
 ns.CurrentZone = CurrentZone
 
+-- Per-day totals on all-time stats: { t, copper, value, xp, kills }
+local function Day(s)
+    if not ns.char or s ~= ns.char.allTime then return nil end
+    local key = date("%Y-%m-%d")
+    local d = s.days[key]
+    if not d then
+        d = { t = 0, copper = 0, value = 0, xp = 0, kills = 0 }
+        s.days[key] = d
+    end
+    return d
+end
+
 local function Zone(s, zone)
     zone = zone or CurrentZone()
     local z = s.zones[zone]
@@ -140,6 +162,8 @@ local function Flush(s)
         z.t = z.t + p
         local level = UnitLevel("player")
         if not IsSecret(level) then z.lvlSec = (z.lvlSec or 0) + p * level end
+        local d = Day(s)
+        if d then d.t = d.t + p end
     end
     s.pending, s.idle = 0, nil
 end
@@ -148,13 +172,23 @@ local function Activity()
     Each(Flush)
 end
 
+local context = {}          -- merchant/mail/ah/taxi/trainer/trade/bank -> true while open
+
+-- True while at a merchant, mailbox, auction house or bank.
+function ns.AtVendor()
+    return context.merchant or context.mail or context.ah or context.bank or false
+end
+
 local function Tick()
     local settings = ns.db.settings
     local afk = settings.pauseAFK and UnitIsAFK("player")
+    local vendor = settings.pauseAtVendor and ns.AtVendor()
     local limit = (settings.idleMinutes or 0) * 60
+    local grouped = IsInGroup()
     Each(function(s)
         if ns.inCombat then s.combat = s.combat + 1 end
-        if s.paused or afk then return end
+        if s.paused or afk or vendor then return end
+        if grouped then s.groupTime = s.groupTime + 1 end
         s.pending = (s.pending or 0) + 1
         if limit == 0 then
             Flush(s)
@@ -300,6 +334,8 @@ function ns.AddKill(name, killingBlow)
         if name then s.mobs[name] = (s.mobs[name] or 0) + 1 end
         local z = Zone(s, zone)
         z.kills = z.kills + 1
+        local d = Day(s)
+        if d then d.kills = d.kills + 1 end
     end)
     local b = Bucket(ns.char.session)
     if b then b.k = b.k + 1 end
@@ -342,6 +378,8 @@ function ns.AddItem(link, count)
             if not st.bestDrop or unit > st.bestDrop.v then st.bestDrop = { v = unit, link = link } end
             local z = Zone(st, zone)
             z.value = z.value + total
+            local d = Day(st)
+            if d then d.value = d.value + total end
             local src = Source(st, cat)
             src.value = src.value + total
             if mob then
@@ -368,6 +406,8 @@ function ns.AddCopper(copper)
         s.copper = s.copper + copper
         local z = Zone(s)
         z.copper = z.copper + copper
+        local d = Day(s)
+        if d then d.copper = d.copper + copper end
         local src = Source(s, cat)
         src.copper = src.copper + copper
         if mob then
@@ -388,6 +428,8 @@ function ns.AddXP(xp)
         s.xp = s.xp + xp
         local z = Zone(s)
         z.xp = z.xp + xp
+        local d = Day(s)
+        if d then d.xp = d.xp + xp end
     end)
     local b = Bucket(ns.char.session)
     if b then b.x = b.x + xp end
@@ -403,13 +445,12 @@ ns.LEDGER = {
     ah = "Auction house", flight = "Flights", training = "Training", trade = "Trade", other = "Other",
 }
 
-local context = {}          -- merchant/mail/ah/taxi/trainer/trade -> true while open
 local lastMoney
 local questMoneyPending, questMoneyAt = 0, -100
 local repairCost = 0
 
 local function CurrentContext()
-    for _, k in ipairs({ "merchant", "mail", "ah", "taxi", "trainer", "trade" }) do
+    for _, k in ipairs({ "merchant", "mail", "ah", "taxi", "trainer", "trade", "bank" }) do
         if context[k] then return k end
     end
 end
@@ -470,7 +511,10 @@ local function CheckInstance()
     local inside, kind = IsInInstance()
     if IsSecret(inside) or IsSecret(kind) then return end
     if not (inside and (kind == "party" or kind == "raid")) then
-        insideInstance = false
+        if insideInstance then
+            insideInstance = false
+            ns.NewLap("leave")
+        end
         return
     end
     if insideInstance then return end
@@ -482,6 +526,7 @@ local function CheckInstance()
         table.insert(inst.entries, { t = time(), name = not IsSecret(name) and name or "?" })
     end
     inst.lastID, inst.resetSinceLast = id, nil
+    ns.NewLap("instance")
     ns.Changed()
 end
 
@@ -519,15 +564,31 @@ function ns.NewLap(reason)
     local cur = s.laps[#s.laps]
     local snap = LapSnap(s)
     if cur and not cur.finish then
-        if reason == "zone" and snap.e - cur.start.e < MIN_LAP then
+        if reason == "zone" and snap.e - cur.start.e < MIN_LAP and not cur.instance then
             cur.zone = CurrentZone()
             return
         end
+        if reason == "zone" and cur.instance then return end -- zone changes inside a run
         cur.finish = snap
+        if cur.instance then ns.RecordRun(s, cur) end
     end
-    table.insert(s.laps, { zone = CurrentZone(), start = snap, reason = reason })
+    table.insert(s.laps, { zone = CurrentZone(), start = snap, reason = reason,
+        instance = reason == "instance" and CurrentZone() or nil })
     if reason == "manual" then ns.Print("lap " .. #s.laps .. " started.") end
     ns.Changed()
+end
+
+-- Finished instance laps become dungeon runs, kept per character.
+function ns.RecordRun(s, lap)
+    local c = ns.char
+    c.runs = c.runs or {}
+    local st = ns.LapStats(s, lap)
+    if st.elapsed < 60 then return end
+    table.insert(c.runs, 1, {
+        name = lap.instance, t = time(), elapsed = st.elapsed, kills = st.kills,
+        copper = st.copper, loot = st.loot, xp = st.xp,
+    })
+    while #c.runs > 50 do table.remove(c.runs) end
 end
 
 -- Totals and rates for one lap of a session.
@@ -605,6 +666,48 @@ function ns.TogglePause()
         s.paused = true
     end
     ns.Changed()
+end
+
+-- Removes an item (e.g. a wrongly counted drop) from the session and all-time.
+function ns.RemoveItem(link)
+    local c = ns.char
+    local n = c.session and c.session.items[link] or c.allTime.items[link]
+    if not n then return end
+    if c.session then c.session.items[link] = nil end
+    local left = (c.allTime.items[link] or 0) - n
+    c.allTime.items[link] = left > 0 and left or nil
+    ns.Print("removed " .. link .. " x" .. n .. " from your stats.")
+    ns.Changed()
+end
+
+function ns.ToggleWatch(link)
+    local id = C_Item.GetItemInfoInstant(link)
+    if not id then return end
+    local w = ns.db.settings.watch
+    w[id] = not w[id] or nil
+    ns.Print((w[id] and "watching " or "stopped watching ") .. link)
+    ns.Changed()
+end
+
+function ns.ToggleIgnoreMob(name)
+    local ig = ns.db.settings.ignoredMobs
+    ig[name] = not ig[name] or nil
+    ns.Print((ig[name] and "hiding " or "showing ") .. name .. " in lists and tooltips.")
+    ns.Changed()
+end
+
+function ns.DeleteSession(index)
+    table.remove(ns.char.history, index)
+    ns.Changed()
+end
+
+-- Count of an item (by ID) in a stats table.
+function ns.ItemCount(stats, id)
+    local n = 0
+    for link, count in pairs(stats.items) do
+        if C_Item.GetItemInfoInstant(link) == id then n = n + count end
+    end
+    return n
 end
 
 function ns.ResetAllTime()
@@ -720,6 +823,7 @@ function H.PLAYER_LOGIN()
     ns.db.chars[key] = c
     ns.char, ns.charKey = c, key
     lastMoney = GetMoney()
+    c.money = lastMoney
     BuildGatherLookup()
 
     ns.UI:Build()
@@ -792,6 +896,12 @@ function H.CHAT_MSG_COMBAT_XP_GAIN(msg)
     -- Rested bonus appears in parentheses after the base message.
     local bonus = tonumber(msg:match("%((%+?%d+)") or "") or 0
     Each(function(s)
+        local m = s.mobXP[name]
+        if not m then
+            m = { xp = 0, n = 0 }
+            s.mobXP[name] = m
+        end
+        m.xp, m.n = m.xp + amount, m.n + 1
         s.xpMob = s.xpMob + amount
         s.xpMobBase = s.xpMobBase + math.max(0, amount - math.abs(bonus))
         s.xpKills = s.xpKills + 1
@@ -949,6 +1059,7 @@ end
 function H.PLAYER_MONEY()
     local cur = GetMoney()
     if IsSecret(cur) then return end
+    ns.char.money = cur
     if not lastMoney then lastMoney = cur return end
     local delta = cur - lastMoney
     lastMoney = cur
@@ -973,7 +1084,13 @@ local function Open(key, on)
         end
     end
 end
-H.MERCHANT_SHOW, H.MERCHANT_CLOSED = Open("merchant", true), Open("merchant", false)
+local merchantOpen = Open("merchant", true)
+H.MERCHANT_SHOW = function()
+    merchantOpen()
+    ns.Merchant:OnShow()
+end
+H.MERCHANT_CLOSED = Open("merchant", false)
+H.BANKFRAME_OPENED, H.BANKFRAME_CLOSED = Open("bank", true), Open("bank", false)
 H.MAIL_SHOW, H.MAIL_CLOSED = Open("mail", true), Open("mail", false)
 H.AUCTION_HOUSE_SHOW, H.AUCTION_HOUSE_CLOSED = Open("ah", true), Open("ah", false)
 H.TAXIMAP_OPENED, H.TAXIMAP_CLOSED = Open("taxi", true), Open("taxi", false)
@@ -1006,6 +1123,19 @@ function H.PLAYER_FLAGS_CHANGED()
 end
 
 function H.CHAT_MSG_ADDON(...) ns.Party:OnMessage(...) end
+function H.QUEST_LOG_UPDATE() ns.Quests:Update() end
+
+local lastRested
+function H.UPDATE_EXHAUSTION()
+    local rested = GetXPExhaustion()
+    if IsSecret(rested) then return end
+    rested = rested or 0
+    if lastRested and lastRested > 0 and rested == 0 and ns.db.settings.rested.alert then
+        ns.Alerts:Toast({ icon = "Interface\\Icons\\Spell_Nature_Sleep", title = "Rested XP used up",
+            sub = "Kills give normal XP from now on  ·  rest in an inn to build it up", color = ns.UI.C.xp })
+    end
+    lastRested = rested
+end
 function H.GROUP_ROSTER_UPDATE() ns.Party:Roster() end
 function H.BAG_UPDATE_DELAYED() ns.Bags:Update() end
 
@@ -1017,7 +1147,7 @@ frame:SetScript("OnEvent", function(_, event, ...) H[event](...) end)
 -- Slash commands
 ---------------------------------------------------------------------------
 
-local HELP = "/tnt  ·  /tnt mini  ·  /tnt hud  ·  /tnt start  ·  /tnt stop  ·  /tnt pause  ·  /tnt lap  ·  /tnt report  ·  /tnt export  ·  /tnt minimap  ·  /tnt price <item> <gold|vendor|exclude|clear>"
+local HELP = "/tnt  ·  mini  ·  hud  ·  start  ·  stop  ·  pause  ·  lap  ·  report  ·  export  ·  minimap  ·  price <item> <gold|vendor|exclude|clear>  ·  goal <item> <count>  ·  debug"
 
 SLASH_TRACKNTRACE1 = "/tnt"
 SLASH_TRACKNTRACE2 = "/trackntrace"
@@ -1051,6 +1181,26 @@ SlashCmdList.TRACKNTRACE = function(input)
         ns.Minimap:Update()
     elseif cmd == "price" then
         ns.SetPriceRule(rest)
+    elseif cmd == "goal" then
+        local link = rest:match("(|c.-|h|r)")
+        local id = link and C_Item.GetItemInfoInstant(link)
+        local count = tonumber((link and rest:gsub("|c.-|h|r", "") or rest):match("(%d+)"))
+        if id and count then
+            local g = ns.db.settings.goal
+            g.kind, g.itemID, g.itemLink, g.itemCount = "item", id, link, count
+            ns.Print("goal: loot " .. count .. "x " .. link)
+            ns.Changed()
+        else
+            ns.Print("usage: /tnt goal <shift-click item> <count>")
+        end
+    elseif cmd == "debug" then
+        local _, _, _, toc = GetBuildInfo()
+        ns.Print("version " .. ns.version .. "  ·  interface " .. tostring(toc) .. "  ·  prices: " .. (ns.AuctionSource() or "vendor only"))
+        ns.Print("secret values seen " .. ns.secretHits .. "  ·  kills waiting for a corpse " .. hiddenKills
+            .. "  ·  corpses " .. lootedCount .. "  ·  kill events " .. killedCount)
+        ns.Print("characters " .. (function() local n = 0 for _ in pairs(ns.db.chars) do n = n + 1 end return n end)()
+            .. "  ·  sessions " .. #ns.char.history .. "  ·  in combat " .. tostring(ns.inCombat or false)
+            .. "  ·  at vendor " .. tostring(ns.AtVendor()))
     else
         ns.Print(HELP)
     end

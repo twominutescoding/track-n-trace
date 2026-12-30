@@ -313,6 +313,18 @@ end
 
 local RULE_TEXT = { vendor = "vendor price only", exclude = "excluded from value" }
 
+-- Wowhead link in a copy box (the game can't open a browser).
+function UI.Wowhead(entry)
+    local url
+    if entry.link then
+        local id = C_Item.GetItemInfoInstant(entry.link)
+        if id then url = "https://www.wowhead.com/forever/item=" .. id end
+    elseif entry.mob then
+        url = "https://www.wowhead.com/forever/search?q=" .. entry.name:gsub(" ", "+")
+    end
+    if url then ns.Export:Show("Wowhead link", url) end
+end
+
 function UI.ItemTooltip(owner, e)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:SetHyperlink(e.link)
@@ -327,7 +339,12 @@ function UI.ItemTooltip(owner, e)
     if rule then
         GameTooltip:AddLine("Price rule: " .. (RULE_TEXT[rule] or ns.FormatMoney(rule)), 1, 0.76, 0.24)
     end
-    if e.count then GameTooltip:AddLine("Right-click: automatic / vendor only / excluded", 0.5, 0.5, 0.5) end
+    local wid = id and ns.db.settings.watch[id]
+    if wid then GameTooltip:AddLine("Watched in the compact window", 1, 0.76, 0.24) end
+    if e.count then
+        GameTooltip:AddLine("Right-click: automatic / vendor only / excluded", 0.5, 0.5, 0.5)
+        GameTooltip:AddLine("Shift-right-click: watch  ·  Ctrl-right-click: remove  ·  Ctrl-click: Wowhead", 0.5, 0.5, 0.5)
+    end
     GameTooltip:Show()
 end
 
@@ -351,6 +368,14 @@ local function MobTooltip(owner, e)
     GameTooltip:AddDoubleLine("Value per kill", ns.FormatMoney(e.perKill), 0.6, 0.6, 0.6, 1, 1, 1)
     GameTooltip:AddDoubleLine("Total value", ns.FormatMoney(e.value), 0.6, 0.6, 0.6, 1, 1, 1)
     GameTooltip:AddDoubleLine("Looted corpses", e.corpses .. "  (" .. ns.FormatPercent(e.empty) .. " empty)", 0.6, 0.6, 0.6, 1, 1, 1)
+    GameTooltip:AddDoubleLine("Share of loot value", ns.FormatPercent(e.share or 0), 0.6, 0.6, 0.6, 1, 1, 1)
+    if e.xpPerKill then
+        local left = UnitXPMax("player") - UnitXP("player")
+        GameTooltip:AddDoubleLine("XP per kill", ns.FormatNumber(e.xpPerKill), 0.6, 0.6, 0.6, 1, 1, 1)
+        if not ns.IsSecret(left) and left > 0 then
+            GameTooltip:AddDoubleLine("Kills to level", ns.FormatNumber(math.ceil(left / e.xpPerKill)), 0.6, 0.6, 0.6, 1, 1, 1)
+        end
+    end
     local drops = TopDrops(e.drops, e.corpses, 5)
     if #drops > 0 then
         GameTooltip:AddLine(" ")
@@ -358,6 +383,7 @@ local function MobTooltip(owner, e)
             GameTooltip:AddDoubleLine(d.name, ns.FormatPercent(d.rate), 0.85, 0.85, 0.85, 1, 1, 1)
         end
     end
+    GameTooltip:AddLine("Right-click: hide this mob  ·  Ctrl-click: Wowhead", 0.5, 0.5, 0.5)
     GameTooltip:Show()
 end
 
@@ -461,16 +487,16 @@ function UI:Build()
 end
 
 local LIST_MODES = {
-    { "gear", "Gear" }, { "all", "Loot" }, { "mobs", "Mobs" }, { "sources", "Sources" },
+    { "gear", "Gear" }, { "all", "Loot" }, { "mobs", "Mobs" }, { "sources", "Source" },
     { "zones", "Zones" }, { "ledger", "Ledger" }, { "laps", "Laps" }, { "party", "Party" },
-    { "coach", "Coach" }, { "best", "Best" }, { "chars", "Chars" },
+    { "coach", "Coach" }, { "days", "Days" }, { "runs", "Runs" }, { "best", "Best" }, { "chars", "Chars" },
 }
 
 -- Which list modes each view offers.
 local function ModesFor(view, scope, live)
     local m = { gear = true, all = true, mobs = true, sources = true, zones = true, ledger = true }
     if view == "all" then
-        m.best = true
+        m.best, m.days, m.runs = true, true, true
         if scope == "account" then m.chars = true end
     else
         m.laps = true
@@ -490,7 +516,7 @@ function UI:BuildStats(f)
     v.info = Text(v, 11, C.text)
     v.info:SetPoint("TOPLEFT", PAD, -94)
     v.buttons = {}
-    for i = 1, 4 do
+    for i = 1, 5 do
         local b = Button(v, 66, 24, false, 10)
         if i == 1 then b:SetPoint("TOPRIGHT", -PAD, -88) else b:SetPoint("RIGHT", v.buttons[i - 1], "LEFT", -4, 0) end
         b:SetScript("OnClick", function(self) if self.action then self.action() end end)
@@ -578,6 +604,21 @@ function UI:BuildStats(f)
         v.modes[i] = b
     end
     v.chips = Text(v, 9, C.muted)
+    v.search = EditBox(v, 110, 16)
+    v.search:SetAutoFocus(false)
+    v.search:SetFont(FONT, 10, "")
+    v.search:Show()
+    v.search.hint = Text(v.search, 9, C.muted)
+    v.search.hint:SetPoint("LEFT", 6, 0)
+    v.search.hint:SetText("Search")
+    v.search:SetScript("OnTextChanged", function(self)
+        self.hint:SetShown(self:GetText() == "")
+        UI.filter = strtrim(self:GetText() or ""):lower()
+        UI.offset = 0
+        UI:Refresh()
+    end)
+    v.search:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
+    v.search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
 
     -- Rows
     local list = CreateFrame("Frame", nil, v)
@@ -624,9 +665,21 @@ function UI:BuildStats(f)
         end)
         r:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip:Hide() end)
         r:SetScript("OnClick", function(self, button)
-            if button == "RightButton" and self.entry and self.entry.link and self.entry.count then
-                ns.CycleItemRule(self.entry.link)
-                UI.ItemTooltip(self, self.entry)
+            local e = self.entry
+            if not e then return end
+            if button == "LeftButton" and IsControlKeyDown() then
+                UI.Wowhead(e)
+            elseif button == "RightButton" and e.mob then
+                ns.ToggleIgnoreMob(e.name)
+            elseif button == "RightButton" and e.link and e.count then
+                if IsControlKeyDown() then
+                    ns.RemoveItem(e.link)
+                elseif IsShiftKeyDown() then
+                    ns.ToggleWatch(e.link)
+                else
+                    ns.CycleItemRule(e.link)
+                    UI.ItemTooltip(self, e)
+                end
             end
         end)
         v.rows[i] = r
@@ -668,6 +721,9 @@ function UI:LayoutList(withTimeline)
     v.visibleRows = rows
     v.chips:ClearAllPoints()
     v.chips:SetPoint("TOPLEFT", PAD, top - 26)
+    v.chips:SetWidth(W - 2 * PAD - 118)
+    v.search:ClearAllPoints()
+    v.search:SetPoint("TOPRIGHT", v, "TOPRIGHT", -PAD, top - 23)
     v.list:ClearAllPoints()
     v.list:SetPoint("TOPLEFT", PAD, top - 42)
     v.list:SetHeight(ROW_H * rows)
@@ -790,7 +846,7 @@ function UI:BuildSettings(f)
     local col2 = PAD + 206
     v.widgets = {}
 
-    v.sub = Segmented(v, { { "general", "General" }, { "display", "Display" }, { "prices", "Prices" } }, 80,
+    v.sub = Segmented(v, { { "general", "General" }, { "display", "Display" }, { "prices", "Prices" }, { "more", "More" } }, 80,
         function() return UI.settingsTab end, function(val) UI.settingsTab = val; UI:Refresh() end)
     v.sub:SetPoint("TOPLEFT", PAD, -88)
     v.pages = {}
@@ -837,7 +893,7 @@ function UI:BuildSettings(f)
         function(val) return val == 0 and "off" or (val .. " min") end), -163)
     AddCheck(g, "Report when a session ends", PAD, -188, function() return s.report end, function(val) s.report = val end)
     AddCheck(g, "New lap when the zone changes", col2, -188, function() return s.autoLap end, function(val) s.autoLap = val end)
-    Wrapped(g, 10, C.muted, PAD, -212):SetText("Idle time is taken back once a kill, loot or XP follows.")
+    AddCheck(g, "Pause at vendor, mailbox, auction house and bank", PAD, -212, function() return s.pauseAtVendor end, function(val) s.pauseAtVendor = val end)
 
     Heading(g, "MINIMAP ICON", -234)
     AddCheck(g, "Show minimap button", PAD, -250, function() return not s.minimap.hide end,
@@ -926,6 +982,36 @@ function UI:BuildSettings(f)
 
     Heading(pr, "SOURCE", -356)
     v.prices = Wrapped(pr, 11, C.text, PAD, -372)
+
+    -- More
+    local mo = Page("more")
+    Heading(mo, "AT THE MERCHANT", -122)
+    AddCheck(mo, "Sell grey items", PAD, -138, function() return s.merchant.sellGreys end, function(val) s.merchant.sellGreys = val end)
+    AddCheck(mo, "Repair everything", col2, -138, function() return s.merchant.repair end, function(val) s.merchant.repair = val end)
+    Wrapped(mo, 10, C.muted, PAD, -162):SetText("Sales and repairs go into the ledger.")
+
+    Heading(mo, "HUD LOOK", -192)
+    AddCheck(mo, "Click-through (no mouse)", PAD, -208, function() return s.hud.clickThrough end, function(val) s.hud.clickThrough = val; ns.Hud:Update() end)
+    Label(mo, "Opacity", -236)
+    Right(Stepper(mo, { 0.3, 0.5, 0.7, 0.85, 1 }, function() return s.hud.alpha end, function(val) s.hud.alpha = val; ns.Hud:Update() end,
+        function(val) return math.floor(val * 100 + 0.5) .. "%" end), -233)
+
+    Heading(mo, "ALERTS", -270)
+    AddCheck(mo, "Tell me when rested XP runs out", PAD, -286, function() return s.rested.alert end, function(val) s.rested.alert = val end)
+    Label(mo, "Huge drop tier at", -314)
+    Right(Stepper(mo, { 3, 5, 10, 20 }, function() return s.alerts.epic end, function(val) s.alerts.epic = val end,
+        function(val) return val .. "x threshold" end, 90), -311)
+
+    Heading(mo, "HIDDEN AND WATCHED", -350)
+    v.hiddenInfo = Label(mo, "", -368, 10)
+    local unhide = Button(mo, 120, 20, false, 10)
+    unhide:SetPoint("TOPRIGHT", -PAD, -365)
+    Confirming(unhide, "Show all mobs", function() wipe(s.ignoredMobs); ns.Changed() end)
+    v.watchInfo = Label(mo, "", -396, 10)
+    local unwatch = Button(mo, 120, 20, false, 10)
+    unwatch:SetPoint("TOPRIGHT", -PAD, -393)
+    Confirming(unwatch, "Clear watch list", function() wipe(s.watch); ns.Changed() end)
+    Wrapped(mo, 10, C.muted, PAD, -424):SetText("Right-click a mob to hide it. Shift-right-click an item to watch it in the compact window, ctrl-right-click to remove a wrong drop, ctrl-click for a Wowhead link. Item goals: /tnt goal <item> <count>. Problems: /tnt debug.")
 end
 
 ---------------------------------------------------------------------------
@@ -1079,6 +1165,43 @@ local function ListEntries(mode, stats, sum, live)
         return ns.Records:Rows(), "No records yet. Rates count after 15 minutes of a session."
     elseif mode == "coach" then
         return ns.Coach:Rows(), "Zones show up after 10 minutes of farming in them."
+    elseif mode == "days" then
+        local keys = {}
+        for day in pairs(stats.days or {}) do keys[#keys + 1] = day end
+        table.sort(keys, function(a, b) return a > b end)
+        for _, day in ipairs(keys) do
+            local dd = stats.days[day]
+            local earned = dd.copper + dd.value
+            local y, mo, da = day:match("(%d+)-(%d+)-(%d+)")
+            entries[#entries + 1] = {
+                name = y and (da .. "." .. mo .. "." .. y) or day,
+                icon = "Interface\\Icons\\INV_Misc_PocketWatch_02",
+                countText = ns.FormatDuration(dd.t), valueText = ns.FormatMoney(earned),
+                tip = TipLines({ "Gold / hour", ns.PerHour(earned, dd.t) and ns.FormatMoney(ns.PerHour(earned, dd.t)) or "-" },
+                    { "Experience", ns.FormatNumber(dd.xp) }, { "Kills", dd.kills }),
+            }
+        end
+        return entries, "Days show up once you have played with Track'n'Trace."
+    elseif mode == "runs" then
+        local runs = {}
+        if UI.scope == "account" then
+            for _, ch in pairs(ns.db.chars) do for _, run in ipairs(ch.runs or {}) do runs[#runs + 1] = run end end
+            table.sort(runs, function(a, b) return a.t > b.t end)
+        else
+            runs = ns.char.runs or {}
+        end
+        for _, run in ipairs(runs) do
+            local earned = run.copper + run.loot
+            entries[#entries + 1] = {
+                name = (run.name or "?") .. "  |cff8c94a6" .. date("%d.%m. %H:%M", run.t) .. "|r",
+                icon = "Interface\\Icons\\INV_Misc_Key_03",
+                countText = ns.FormatDuration(run.elapsed), valueText = ns.FormatMoney(earned),
+                tip = TipLines({ "Kills", run.kills }, { "Raw gold", ns.FormatMoney(run.copper) }, { "Loot value", ns.FormatMoney(run.loot) },
+                    { "Experience", ns.FormatNumber(run.xp) },
+                    { "Gold / hour", ns.PerHour(earned, run.elapsed) and ns.FormatMoney(ns.PerHour(earned, run.elapsed)) or "-" }),
+            }
+        end
+        return entries, "Dungeon runs show up after you finish one (laps must be on)."
     elseif mode == "party" then
         for _, m in ipairs(ns.Party:Rows()) do
             local drop = m.dropID and m.dropID > 0 and (C_Item.GetItemInfo(m.dropID) or ("item " .. m.dropID)) or "-"
@@ -1100,7 +1223,7 @@ local function ListEntries(mode, stats, sum, live)
                     name = key, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore", sort = r.sum.total,
                     countText = r.goldPerHour and (ns.FormatMoney(r.goldPerHour) .. "/h") or "-",
                     valueText = ns.FormatMoney(r.sum.total),
-                    tip = TipLines({ "Tracked", ns.FormatDuration(c.allTime.elapsed) }, { "Kills", c.allTime.kills },
+                    tip = TipLines({ "Gold on hand", ns.FormatMoney(c.money) }, { "Tracked", ns.FormatDuration(c.allTime.elapsed) }, { "Kills", c.allTime.kills },
                         { "Experience", ns.FormatNumber(c.allTime.xp) }),
                 }
             end
@@ -1142,6 +1265,11 @@ function UI:RefreshStats()
     elseif self.view == "all" then
         stats = self.scope == "account" and ns.AccountStats() or c.allTime
         info = "Tracked " .. ns.FormatDuration(stats.elapsed) .. " since " .. date("%d.%m.%Y", stats.startTime)
+        if self.scope == "account" then
+            local gold = 0
+            for _, ch in pairs(ns.db.chars) do gold = gold + (ch.money or 0) end
+            info = info .. "  ·  " .. ns.FormatMoney(gold) .. " on all characters"
+        end
         buttons = {
             { "Account", self.scope == "account", function() UI.scope = "account"; UI:Refresh() end },
             { "Character", self.scope ~= "account", function()
@@ -1168,10 +1296,20 @@ function UI:RefreshStats()
                 v.rename:SetFocus()
             end },
             { "Report", false, function() ns.Report:Show(stats) end },
+            { "Delete", false, function()
+                if UI.deleteArmed == idx then
+                    UI.deleteArmed, UI.detail = nil, nil
+                    ns.DeleteSession(idx)
+                else
+                    UI.deleteArmed = idx
+                    ns.Print("click Delete again to remove this session.")
+                    C_Timer.After(3, function() if UI.deleteArmed == idx then UI.deleteArmed = nil end end)
+                end
+            end },
         }
     end
     v.info:SetText(info)
-    local bw = #buttons >= 4 and 52 or 66
+    local bw = #buttons >= 5 and 48 or (#buttons >= 4 and 52 or 66)
     v.info:SetWidth(W - 2 * PAD - (bw + 4) * #buttons - 6)
     for _, b in ipairs(v.buttons) do b:SetWidth(bw) end
     SetButtons(v.buttons, buttons)
@@ -1205,6 +1343,7 @@ function UI:RefreshStats()
         { "KILLS", ns.FormatNumber(stats.kills), ns.FormatNumber(stats.killingBlows) .. " KB  ·  " .. stats.deaths .. " deaths",
             TipLines({ "Kills" }, { "Kills / hour", rates.killsPerHour and ns.FormatNumber(rates.killsPerHour) or "-" },
                 { "Killing blows", stats.killingBlows }, { "Deaths", stats.deaths },
+                { "Time in a group", rates.elapsed > 0 and ns.FormatPercent(math.min(1, (stats.groupTime or 0) / rates.elapsed)) or "-" },
                 { "Time in combat", rates.combatShare and ns.FormatPercent(rates.combatShare) or "-" }) },
         { "RAW GOLD", ns.FormatMoney(stats.copper), Rate(stats.copper, true) },
         { "GEAR VALUE", ns.FormatMoney(sum.gearValue), sum.gearCount .. " items" },
@@ -1213,6 +1352,7 @@ function UI:RefreshStats()
             TipLines({ "Total earned" }, { "Pace vs usual here", live and ns.Coach:PaceText(stats) or "-" },
                 { "Gold / hour (coin + loot)", rates.goldPerHour and ns.FormatMoney(rates.goldPerHour) or "-" },
                 { "Gold / hour (coin only)", rates.coinPerHour and ns.FormatMoney(rates.coinPerHour) or "-" },
+                { "Items / hour", ns.PerHour(sum.gearCount + sum.otherCount, rates.elapsed) and ns.FormatNumber(ns.PerHour(sum.gearCount + sum.otherCount, rates.elapsed)) or "-" },
                 { "Last 15 minutes", rates.trendPerHour and (ns.FormatMoney(rates.trendPerHour) .. " / hour") or "-" }) },
         { "EXPERIENCE", ns.FormatNumber(stats.xp), xpSub,
             TipLines({ "Experience" }, { "XP / hour", rates.xpPerHour and ns.FormatNumber(rates.xpPerHour) or "-" },
@@ -1221,7 +1361,8 @@ function UI:RefreshStats()
                 { "XP per kill", rates.xpPerKill and ns.FormatNumber(rates.xpPerKill) or "-" },
                 { "Kills to level", rates.killsToLevel and ns.FormatNumber(rates.killsToLevel) or "-" },
                 { "Rested lasts", rates.restedKills and (rates.restedKills .. " kills") or "-" },
-                { "Level in", rates.levelIn and ns.FormatDuration(rates.levelIn) or "-" }) },
+                { "Level in", rates.levelIn and ns.FormatDuration(rates.levelIn) or "-" },
+                { "Ready to turn in", ns.Quests.readyCount > 0 and (ns.FormatNumber(ns.Quests.readyXP) .. " XP in " .. ns.Quests.readyCount .. " quests") or "-" }) },
     }
     for i, def in ipairs(cards) do
         local card = v.cards[i]
@@ -1240,6 +1381,15 @@ function UI:RefreshStats()
     if not available[mode] then mode = "gear" end
     for _, m in ipairs(v.modes) do m:SetPrimary(m.key == mode) end
     local entries, emptyText = ListEntries(mode, stats, sum, live)
+    if UI.filter and UI.filter ~= "" then
+        local filtered = {}
+        for _, e in ipairs(entries) do
+            local name = (e.name or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h", ""):gsub("|h", ""):lower()
+            if name:find(UI.filter, 1, true) then filtered[#filtered + 1] = e end
+        end
+        entries = filtered
+        emptyText = "Nothing matches \"" .. UI.filter .. "\"."
+    end
     v.empty:SetText(emptyText)
     v.empty:SetShown(#entries == 0)
 
@@ -1264,6 +1414,10 @@ function UI:RefreshStats()
         v.chips:SetText("group members with Track'n'Trace, best gold per hour first")
     elseif mode == "best" then
         v.chips:SetText("your personal records on this character")
+    elseif mode == "days" then
+        v.chips:SetText("time played and gold earned per day")
+    elseif mode == "runs" then
+        v.chips:SetText("each dungeon visit, newest first")
     elseif mode == "coach" then
         local text, p = ns.Coach:PaceText(c.session)
         local best, leveling = ns.Coach:Suggestion(ns.CurrentZone())
@@ -1274,6 +1428,7 @@ function UI:RefreshStats()
     end
 
     local wide = mode == "zones" or mode == "chars" or mode == "laps" or mode == "party" or mode == "best" or mode == "coach"
+        or mode == "days" or mode == "runs"
     local visible = v.visibleRows
     self.offset = math.min(self.offset or 0, math.max(0, #entries - visible))
     for i, r in ipairs(v.rows) do
@@ -1378,6 +1533,11 @@ function UI:RefreshSettings()
     local n = 0
     for _ in pairs(ns.db.settings.itemRules) do n = n + 1 end
     v.rules:SetText(n == 0 and "No item rules yet." or (n .. (n == 1 and " item has" or " items have") .. " a price rule."))
+    local hidden, watched = 0, 0
+    for _ in pairs(ns.db.settings.ignoredMobs) do hidden = hidden + 1 end
+    for _ in pairs(ns.db.settings.watch) do watched = watched + 1 end
+    v.hiddenInfo:SetText(hidden .. (hidden == 1 and " mob hidden" or " mobs hidden"))
+    v.watchInfo:SetText(watched .. (watched == 1 and " item watched" or " items watched"))
     local source = ns.AuctionSource()
     v.prices:SetText(source and ("Auction prices come from " .. source .. ". Scan the auction house there to keep them fresh.")
         or "No auction addon found, so only vendor prices are used. Install Auctionator (or TSM) and scan the auction house.")

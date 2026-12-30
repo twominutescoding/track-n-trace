@@ -63,6 +63,8 @@ function Hud:Update()
     if not f then return end
     local s = ns.db.settings.hud
     f:SetShown(s.show and not (s.hideInCombat and ns.inCombat))
+    f:SetAlpha(s.alpha or 1)
+    f:EnableMouse(not s.clickThrough)
     self:Refresh()
 end
 
