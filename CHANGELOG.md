@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 - 2026-12-30
+- Backup and import: Settings > Data (or `/tnt backup`, `/tnt backup account`, `/tnt import`) turns this character or the whole account into a text code you can copy, and imports such a code back. Damaged or cut-off codes are rejected before anything changes.
+- Snapshots: before every reset, history clear, session delete or import, the character's data is saved; the last three can be restored from Settings > Data.
+- Resets moved from General to the new Data page.
+
 ## 0.7.0 - 2026-12-30
 - Translations: German, French, Spanish (Spain and Mexico), Russian, Brazilian Portuguese and Italian. The addon follows your game client's language and falls back to English.
 - Localized addon descriptions in the addon list.

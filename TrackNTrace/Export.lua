@@ -39,6 +39,16 @@ function Export:Build()
     local scroll = CreateFrame("ScrollFrame", nil, f)
     scroll:SetPoint("TOPLEFT", 12, -36)
     scroll:SetPoint("BOTTOMRIGHT", -12, 12)
+    self.scroll = scroll
+
+    -- Import mode: a button and a status line under the text.
+    self.status = UI.Text(f, 10, C.muted)
+    self.status:SetPoint("BOTTOMLEFT", 12, 16)
+    self.status:SetWidth(W - 150)
+    self.action = UI.Button(f, 120, 22, true, 10)
+    self.action:SetPoint("BOTTOMRIGHT", -12, 10)
+    self.action:SetScript("OnClick", function() Export:OnAction() end)
+    self.action:Hide()
     UI.Tex(f, "BACKGROUND", C.panel):SetAllPoints(scroll)
     local edit = CreateFrame("EditBox", nil, scroll)
     edit:SetMultiLine(true)
@@ -47,6 +57,7 @@ function Export:Build()
     edit:SetTextColor(unpack(C.text))
     edit:SetWidth(W - 40)
     edit:SetTextInsets(8, 8, 8, 8)
+    edit:SetMaxLetters(0)
     edit:SetScript("OnEscapePressed", function() f:Hide() end)
     scroll:SetScrollChild(edit)
     scroll:EnableMouseWheel(true)
@@ -57,8 +68,52 @@ function Export:Build()
     self.edit = edit
 end
 
+local function SetMode(self, import)
+    self.importing = import or nil
+    self.action:SetShown(import)
+    self.status:SetShown(import)
+    self.scroll:SetPoint("BOTTOMRIGHT", -12, import and 40 or 12)
+end
+
+function Export:ShowImport()
+    if not self.frame then self:Build() end
+    SetMode(self, true)
+    self.parsed, self.armed, self.done = nil, nil, nil
+    self.title:SetText(L["Import backup"])
+    self.status:SetText(L["Paste a backup code here with Ctrl+V, then press Import."])
+    self.action.text:SetText(L["Import"])
+    self.edit:SetText("")
+    self.frame:Show()
+    self.edit:SetFocus()
+end
+
+function Export:OnAction()
+    if self.done then
+        ns.Backup:Reload()
+        return
+    end
+    local parsed, err = ns.Backup:Parse(self.edit:GetText())
+    if not parsed then
+        self.status:SetText("|cfff07373" .. err .. "|r")
+        self.armed = nil
+        self.action.text:SetText(L["Import"])
+        return
+    end
+    if not self.armed then
+        self.armed = true
+        self.status:SetText(ns.Backup:Describe(parsed) .. L["  ·  this replaces the current data"])
+        self.action.text:SetText(L["Click again to replace"])
+        return
+    end
+    ns.Backup:Apply(parsed)
+    self.done = true
+    self.status:SetText("|cff5cd68c" .. L["Imported. Reload to finish."] .. "|r")
+    self.action.text:SetText(L["Reload UI"])
+end
+
 function Export:Show(title, text)
     if not self.frame then self:Build() end
+    SetMode(self, false)
     self.title:SetText(title)
     self.edit:SetText(text)
     self.frame:Show()

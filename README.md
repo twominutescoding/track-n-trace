@@ -79,6 +79,12 @@ A farming and leveling tracker for **World of Warcraft: Forever** (interface `16
 - **AH price source:** Auctionator or TSM.
 - Finished sessions keep the loot value they ended with.
 
+## Backup
+- **Text backup:** Settings > Data > **Back up this character** or **Back up account** (also `/tnt backup` and `/tnt backup account`). It gives you a text code; copy it with Ctrl+C into a text file.
+- **Import:** Settings > Data > **Import a backup** (or `/tnt import`). Paste the code, check what it contains, confirm and reload. A cut-off or damaged code is rejected and changes nothing.
+- **Snapshots:** before every reset, history clear, session delete or import, Track'n'Trace keeps a copy of the character's data. The last three can be restored from Settings > Data.
+- **Full copy on disk:** your data lives in `WTF\Account\<account>\SavedVariables\TrackNTrace.lua` in the game folder. Copy that file to keep everything.
+
 ## Languages
 Track'n'Trace follows your game client's language: English, German, French, Spanish (Spain and Mexico), Russian, Brazilian Portuguese and Italian. Any text without a translation is shown in English. Corrections are welcome: translations live in `TrackNTrace/Locales/<language>.lua`, one line per text.
 

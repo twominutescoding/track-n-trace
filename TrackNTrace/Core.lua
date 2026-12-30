@@ -698,6 +698,7 @@ function ns.ToggleIgnoreMob(name)
 end
 
 function ns.DeleteSession(index)
+    ns.Backup:Snapshot(L["before deleting a session"])
     table.remove(ns.char.history, index)
     ns.Changed()
 end
@@ -712,12 +713,14 @@ function ns.ItemCount(stats, id)
 end
 
 function ns.ResetAllTime()
+    ns.Backup:Snapshot(L["before reset"])
     ns.char.allTime = NewStats()
     ns.Print(L["all-time stats reset."])
     ns.Changed()
 end
 
 function ns.ClearHistory()
+    ns.Backup:Snapshot(L["before clearing history"])
     wipe(ns.char.history)
     ns.Changed()
 end
@@ -1148,7 +1151,7 @@ frame:SetScript("OnEvent", function(_, event, ...) H[event](...) end)
 -- Slash commands
 ---------------------------------------------------------------------------
 
-local HELP = "/tnt  ·  mini  ·  hud  ·  start  ·  stop  ·  pause  ·  lap  ·  report  ·  export  ·  minimap  ·  price <item> <gold|vendor|exclude|clear>  ·  goal <item> <count>  ·  debug"
+local HELP = "/tnt  ·  mini  ·  hud  ·  start  ·  stop  ·  pause  ·  lap  ·  report  ·  export  ·  minimap  ·  price <item> <gold|vendor|exclude|clear>  ·  goal <item> <count>  ·  backup [account]  ·  import  ·  debug"
 
 SLASH_TRACKNTRACE1 = "/tnt"
 SLASH_TRACKNTRACE2 = "/trackntrace"
@@ -1194,6 +1197,10 @@ SlashCmdList.TRACKNTRACE = function(input)
         else
             ns.Print("usage: /tnt goal <shift-click item> <count>")
         end
+    elseif cmd == "backup" then
+        ns.Backup:Export(rest:lower():find("account") and "account" or "char")
+    elseif cmd == "import" then
+        ns.Export:ShowImport()
     elseif cmd == "debug" then
         local _, _, _, toc = GetBuildInfo()
         ns.Print("version " .. ns.version .. "  ·  interface " .. tostring(toc) .. "  ·  prices: " .. (ns.AuctionSource() or L["vendor only"]))

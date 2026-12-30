@@ -847,7 +847,7 @@ function UI:BuildSettings(f)
     local col2 = PAD + 206
     v.widgets = {}
 
-    v.sub = Segmented(v, { { "general", L["General"] }, { "display", L["Display"] }, { "prices", L["Prices"] }, { "more", L["More"] } }, 80,
+    v.sub = Segmented(v, { { "general", L["General"] }, { "display", L["Display"] }, { "prices", L["Prices"] }, { "more", L["More"] }, { "data", L["Data"] } }, 76,
         function() return UI.settingsTab end, function(val) UI.settingsTab = val; UI:Refresh() end)
     v.sub:SetPoint("TOPLEFT", PAD, -88)
     v.pages = {}
@@ -918,13 +918,6 @@ function UI:BuildSettings(f)
         return t
     end, function() return math.max(s.goal.level, UnitLevel("player") + 1) end, function(val) s.goal.level = val end, tostring), -335)
 
-    Heading(g, L["DATA"], -380)
-    local reset = Button(g, 190, 26)
-    reset:SetPoint("TOPLEFT", PAD, -396)
-    Confirming(reset, L["Reset all-time stats"], function() ns.ResetAllTime() end)
-    local clear = Button(g, 190, 26)
-    clear:SetPoint("LEFT", reset, "RIGHT", 8, 0)
-    Confirming(clear, L["Clear session history"], function() ns.ClearHistory() end)
     local cmds = Wrapped(g, 9, C.muted, PAD, -438)
     cmds:SetText("/tnt  ·  mini  ·  hud  ·  start  ·  stop  ·  pause  ·  lap  ·  report  ·  export  ·  minimap  ·  price")
 
@@ -983,6 +976,47 @@ function UI:BuildSettings(f)
 
     Heading(pr, L["SOURCE"], -356)
     v.prices = Wrapped(pr, 11, C.text, PAD, -372)
+
+    -- Data: backups, snapshots and resets
+    local da = Page("data")
+    Heading(da, L["BACKUP"], -122)
+    local bChar = Button(da, 200, 26, true)
+    bChar:SetPoint("TOPLEFT", PAD, -140)
+    bChar.text:SetText(L["Back up this character"])
+    bChar:SetScript("OnClick", function() ns.Backup:Export("char") end)
+    local bAcc = Button(da, 200, 26)
+    bAcc:SetPoint("LEFT", bChar, "RIGHT", 8, 0)
+    bAcc.text:SetText(L["Back up account"])
+    bAcc:SetScript("OnClick", function() ns.Backup:Export("account") end)
+    local bImp = Button(da, 200, 26)
+    bImp:SetPoint("TOPLEFT", PAD, -172)
+    bImp.text:SetText(L["Import a backup"])
+    bImp:SetScript("OnClick", function() ns.Export:ShowImport() end)
+    Wrapped(da, 10, C.muted, PAD, -206):SetText(L["A backup is a text code: copy it into a text file. For a full copy on disk, also save WTF\\Account\\<account>\\SavedVariables\\TrackNTrace.lua from your game folder."])
+
+    Heading(da, L["SNAPSHOTS"], -250)
+    v.snaps = {}
+    for i = 1, 3 do
+        local y = -268 - (i - 1) * 28
+        local t = Text(da, 11, C.text)
+        t:SetPoint("TOPLEFT", PAD, y - 4)
+        t:SetWidth(W - 2 * PAD - 130)
+        local b = Button(da, 120, 22, false, 10)
+        b:SetPoint("TOPRIGHT", -PAD, y)
+        Confirming(b, L["Restore"], function() ns.Backup:Restore(i) end)
+        v.snaps[i] = { text = t, button = b }
+    end
+    v.noSnaps = Text(da, 10, C.muted)
+    v.noSnaps:SetPoint("TOPLEFT", PAD, -272)
+    v.noSnaps:SetText(L["No snapshots yet. One is made before every reset, delete or import."])
+
+    Heading(da, L["RESET"], -364)
+    local reset = Button(da, 190, 26)
+    reset:SetPoint("TOPLEFT", PAD, -380)
+    Confirming(reset, L["Reset all-time stats"], function() ns.ResetAllTime() end)
+    local clear = Button(da, 190, 26)
+    clear:SetPoint("LEFT", reset, "RIGHT", 8, 0)
+    Confirming(clear, L["Clear session history"], function() ns.ClearHistory() end)
 
     -- More
     local mo = Page("more")
@@ -1534,6 +1568,16 @@ function UI:RefreshSettings()
     local n = 0
     for _ in pairs(ns.db.settings.itemRules) do n = n + 1 end
     v.rules:SetText(n == 0 and L["No item rules yet."] or (n .. (n == 1 and L[" item has"] or L[" items have"]) .. L[" a price rule."]))
+    local snaps = ns.Backup:Snapshots()
+    for i, row in ipairs(v.snaps) do
+        local snap = snaps[i]
+        row.text:SetShown(snap ~= nil)
+        row.button:SetShown(snap ~= nil)
+        if snap then
+            row.text:SetText(date("%d.%m. %H:%M", snap.t) .. "  ·  " .. (snap.reason or "") .. "  |cff8c94a6" .. (snap.key or "") .. "|r")
+        end
+    end
+    v.noSnaps:SetShown(#snaps == 0)
     local hidden, watched = 0, 0
     for _ in pairs(ns.db.settings.ignoredMobs) do hidden = hidden + 1 end
     for _ in pairs(ns.db.settings.watch) do watched = watched + 1 end
