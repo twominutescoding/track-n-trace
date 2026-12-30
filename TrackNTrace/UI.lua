@@ -114,6 +114,7 @@ local function Check(parent, label, get, set, width)
     local t = Text(b, 12, C.text)
     t:SetPoint("LEFT", box, "RIGHT", 10, 0)
     t:SetText(label)
+    b.label = t
     function b:Update() fill:SetShown(get() and true or false) end
     b:SetScript("OnClick", function(self) set(not get()); self:Update(); ns.Changed() end)
     b:SetScript("OnEnter", function() box:SetColorTexture(unpack(C.panelHover)) end)
@@ -639,6 +640,10 @@ function UI:BuildStats(f)
         r.hl = Tex(r, "BACKGROUND", C.panel)
         r.hl:SetAllPoints()
         r.hl:Hide()
+        r.bar = Tex(r, "BACKGROUND", C.accentDim, 1)
+        r.bar:SetPoint("LEFT", 24, 0)
+        r.bar:SetHeight(ROW_H - 8)
+        r.bar:Hide()
         r.icon = r:CreateTexture(nil, "ARTWORK")
         r.icon:SetSize(16, 16)
         r.icon:SetPoint("LEFT", 4, 0)
@@ -847,7 +852,7 @@ function UI:BuildSettings(f)
     local col2 = PAD + 206
     v.widgets = {}
 
-    v.sub = Segmented(v, { { "general", L["General"] }, { "display", L["Display"] }, { "prices", L["Prices"] }, { "more", L["More"] }, { "data", L["Data"] } }, 76,
+    v.sub = Segmented(v, { { "general", L["General"] }, { "display", L["Display"] }, { "prices", L["Prices"] }, { "more", L["More"] }, { "hud", L["HUD"] }, { "data", L["Data"] } }, 64,
         function() return UI.settingsTab end, function(val) UI.settingsTab = val; UI:Refresh() end)
     v.sub:SetPoint("TOPLEFT", PAD, -88)
     v.pages = {}
@@ -976,6 +981,62 @@ function UI:BuildSettings(f)
 
     Heading(pr, L["SOURCE"], -356)
     v.prices = Wrapped(pr, 11, C.text, PAD, -372)
+
+    Heading(pr, L["AUCTION LIST"], -420)
+    AddCheck(pr, L["Show it at the auction house"], PAD, -436, function() return s.ahList.auto end, function(val) s.ahList.auto = val end)
+    local showAH = Button(pr, 90, 20, false, 10)
+    showAH:SetPoint("TOPRIGHT", -PAD, -436)
+    showAH.text:SetText(L["Show now"])
+    showAH:SetScript("OnClick", function() ns.AHList:Toggle() end)
+    Label(pr, L["List items worth at least"], -464)
+    Right(Stepper(pr, { 2, 3, 5, 10 }, function() return s.ahList.ratio end, function(val) s.ahList.ratio = val end,
+        function(val) return val .. L["x vendor"] end, 80), -461)
+    Label(pr, L["and at least"], -492)
+    Right(Stepper(pr, { 1000, 5000, 10000, 50000, 100000 }, function() return s.ahList.minPrice end, function(val) s.ahList.minPrice = val end,
+        ns.FormatMoney, 80), -489)
+
+    -- HUD: fields, order, layout and size
+    local hp = Page("hud")
+    Heading(hp, L["HUD FIELDS"], -122)
+    Wrapped(hp, 10, C.muted, PAD + 220, -122):SetText(L["Tick what the HUD shows; arrows change the order. Empty fields hide themselves."])
+    v.hudRows = {}
+    local hs = ns.db.settings.hud
+    for i = 1, #ns.Hud.FIELDS do
+        local y = -140 - (i - 1) * 21
+        local row = {}
+        row.check = Check(hp, "", function() local key = hs.fields[i]; return key and hs.enabled[key] end,
+            function(val) local key = hs.fields[i]; if key then hs.enabled[key] = val or nil; ns.Hud:Refresh() end end, 190)
+        row.check:SetPoint("TOPLEFT", PAD, y)
+        row.label = row.check.label
+        row.up = Button(hp, 20, 18, false, 10)
+        row.up.text:SetText("^")
+        row.up:SetPoint("TOPLEFT", PAD + 196, y - 1)
+        row.up:SetScript("OnClick", function() ns.Hud:Move(i, -1); UI:RefreshSettings() end)
+        row.down = Button(hp, 20, 18, false, 10)
+        row.down.text:SetText("v")
+        row.down:SetPoint("LEFT", row.up, "RIGHT", 2, 0)
+        row.down:SetScript("OnClick", function() ns.Hud:Move(i, 1); UI:RefreshSettings() end)
+        v.widgets[#v.widgets + 1] = row.check
+        v.hudRows[i] = row
+    end
+    local layoutY = -140 - #ns.Hud.FIELDS * 21 - 8
+    local lay = Label(hp, L["Layout"], layoutY - 3)
+    lay:ClearAllPoints()
+    lay:SetPoint("TOPLEFT", PAD + 250, -170)
+    local seg = Segmented(hp, { { false, L["Row"] }, { true, L["Column"] } }, 66,
+        function() return hs.vertical and true or false end, function(val) hs.vertical = val; ns.Hud:Refresh() end)
+    seg:SetPoint("TOPLEFT", PAD + 250, -190)
+    v.widgets[#v.widgets + 1] = seg
+    local size = Label(hp, L["Size"], -228)
+    size:ClearAllPoints()
+    size:SetPoint("TOPLEFT", PAD + 250, -228)
+    local scale = Stepper(hp, { 0.8, 0.9, 1, 1.1, 1.25, 1.5 }, function() return hs.scale or 1 end,
+        function(val) hs.scale = val; ns.Hud:Update() end, function(val) return math.floor(val * 100 + 0.5) .. "%" end, 66)
+    scale:SetPoint("TOPLEFT", PAD + 250, -248)
+    v.widgets[#v.widgets + 1] = scale
+    local reset = Button(hp, 136, 20, false, 10)
+    reset:SetPoint("TOPLEFT", PAD + 250, -290)
+    Confirming(reset, L["Default fields"], function() hs.fields, hs.enabled = nil, nil; ns.Hud:EnsureFields(); ns.Hud:Refresh() end)
 
     -- Data: backups, snapshots and resets
     local da = Page("data")
@@ -1156,7 +1217,9 @@ local function ListEntries(mode, stats, sum, live)
                 countText = xph and (ns.FormatNumber(xph / 1000) .. "k xp/h") or "-",
                 valueText = gph and (ns.FormatMoney(gph) .. "|cff8c94a6/h|r") or "-",
                 tip = TipLines({ L["Time"], ns.FormatDuration(z.t) }, { L["Kills"], z.kills }, { L["Gold earned"], ns.FormatMoney(gold) },
-                    { L["Experience"], ns.FormatNumber(z.xp) }),
+                    { L["Experience"], ns.FormatNumber(z.xp) },
+                    { L["XP from quests"], ns.FormatNumber(z.xpQuest or 0) .. ((z.quests or 0) > 0 and ("  (" .. z.quests .. " " .. L["quests"] .. ")") or "") },
+                    { L["Questing or grinding"], ns.Coach:QuestOrGrindText(zone) or "-" }),
             }
         end
         empty = L["No zones yet."]
@@ -1204,17 +1267,44 @@ local function ListEntries(mode, stats, sum, live)
         local keys = {}
         for day in pairs(stats.days or {}) do keys[#keys + 1] = day end
         table.sort(keys, function(a, b) return a > b end)
+        -- Group into weeks; bars compare days with the best day shown.
+        local weeks, order, best = {}, {}, 1
         for _, day in ipairs(keys) do
             local dd = stats.days[day]
+            local wk = dd.week or "?"
+            if not weeks[wk] then
+                weeks[wk] = { t = 0, earned = 0, xp = 0, kills = 0, levels = 0, days = {} }
+                order[#order + 1] = wk
+            end
+            local w = weeks[wk]
             local earned = dd.copper + dd.value
-            local y, mo, da = day:match("(%d+)-(%d+)-(%d+)")
+            w.t, w.earned, w.xp, w.kills, w.levels = w.t + dd.t, w.earned + earned, w.xp + dd.xp, w.kills + dd.kills, w.levels + (dd.levels or 0)
+            w.days[#w.days + 1] = day
+            best = math.max(best, earned)
+        end
+        for _, wk in ipairs(order) do
+            local w = weeks[wk]
+            local num = wk:match("W(%d+)")
             entries[#entries + 1] = {
-                name = y and (da .. "." .. mo .. "." .. y) or day,
-                icon = "Interface\\Icons\\INV_Misc_PocketWatch_02",
-                countText = ns.FormatDuration(dd.t), valueText = ns.FormatMoney(earned),
-                tip = TipLines({ L["Gold / hour"], ns.PerHour(earned, dd.t) and ns.FormatMoney(ns.PerHour(earned, dd.t)) or "-" },
-                    { L["Experience"], ns.FormatNumber(dd.xp) }, { L["Kills"], dd.kills }),
+                name = "|cffffffff" .. (num and (L["Week "] .. tonumber(num) .. "  ·  " .. wk:sub(1, 4)) or L["Earlier"]) .. "|r"
+                    .. (w.levels > 0 and ("  |cff5cd68c+" .. w.levels .. " " .. L["lvl"] .. "|r") or ""),
+                icon = "Interface\\Icons\\INV_Misc_Book_11",
+                countText = ns.FormatDuration(w.t), valueText = ns.FormatMoney(w.earned),
+                tip = TipLines({ L["Gold / hour"], ns.PerHour(w.earned, w.t) and ns.FormatMoney(ns.PerHour(w.earned, w.t)) or "-" },
+                    { L["Experience"], ns.FormatNumber(w.xp) }, { L["Kills"], w.kills }, { L["Levels"], w.levels }),
             }
+            for _, day in ipairs(w.days) do
+                local dd = stats.days[day]
+                local earned = dd.copper + dd.value
+                local y, mo, da = day:match("(%d+)-(%d+)-(%d+)")
+                entries[#entries + 1] = {
+                    name = "   " .. (y and (da .. "." .. mo .. "." .. y) or day),
+                    icon = "Interface\\Icons\\INV_Misc_PocketWatch_02",
+                    countText = ns.FormatDuration(dd.t), valueText = ns.FormatMoney(earned), bar = earned / best,
+                    tip = TipLines({ L["Gold / hour"], ns.PerHour(earned, dd.t) and ns.FormatMoney(ns.PerHour(earned, dd.t)) or "-" },
+                        { L["Experience"], ns.FormatNumber(dd.xp) }, { L["Kills"], dd.kills }, { L["Levels"], dd.levels or 0 }),
+                }
+            end
         end
         return entries, L["Days show up once you have played with Track'n'Trace."]
     elseif mode == "runs" then
@@ -1397,6 +1487,7 @@ function UI:RefreshStats()
                 { L["Kills to level"], rates.killsToLevel and ns.FormatNumber(rates.killsToLevel) or "-" },
                 { L["Rested lasts"], rates.restedKills and (rates.restedKills .. L[" kills"]) or "-" },
                 { L["Level in"], rates.levelIn and ns.FormatDuration(rates.levelIn) or "-" },
+                { L["Questing or grinding here"], ns.Coach:QuestOrGrindText() or L["needs 3 quests and 10 kills here"] },
                 { L["Ready to turn in"], ns.Quests.readyCount > 0 and (ns.FormatNumber(ns.Quests.readyXP) .. L[" XP in "] .. ns.Quests.readyCount .. L[" quests"]) or "-" }) },
     }
     for i, def in ipairs(cards) do
@@ -1450,7 +1541,7 @@ function UI:RefreshStats()
     elseif mode == "best" then
         v.chips:SetText(L["your personal records on this character"])
     elseif mode == "days" then
-        v.chips:SetText(L["time played and gold earned per day"])
+        v.chips:SetText(L["weeks and days: time played, gold and levels"])
     elseif mode == "runs" then
         v.chips:SetText(L["each dungeon visit, newest first"])
     elseif mode == "coach" then
@@ -1476,6 +1567,8 @@ function UI:RefreshStats()
             r.count:SetWidth(wide and 80 or 44)
             r.count:SetText(e.countText)
             r.value:SetText(e.valueText)
+            r.bar:SetShown(e.bar ~= nil and e.bar > 0)
+            if e.bar then r.bar:SetWidth(math.max(1, (W - 2 * PAD - 160) * e.bar)) end
         end
     end
     v.scroll:Update(self.offset, visible, #entries)
@@ -1568,6 +1661,13 @@ function UI:RefreshSettings()
     local n = 0
     for _ in pairs(ns.db.settings.itemRules) do n = n + 1 end
     v.rules:SetText(n == 0 and L["No item rules yet."] or (n .. (n == 1 and L[" item has"] or L[" items have"]) .. L[" a price rule."]))
+    if v.hudRows then
+        local fields = ns.db.settings.hud.fields
+        for i, row in ipairs(v.hudRows) do
+            local f = ns.Hud.BY_KEY[fields[i]]
+            if row.label and row.label.SetText then row.label:SetText(f and f.name or "") end
+        end
+    end
     local snaps = ns.Backup:Snapshots()
     for i, row in ipairs(v.snaps) do
         local snap = snaps[i]

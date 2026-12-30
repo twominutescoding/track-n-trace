@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - 2026-12-30
+- Questing or grinding: for each zone, XP from quests and from mobs is tracked separately, and Track'n'Trace tells you how many kills one quest is worth and how long those kills take you there (Experience card, Zones list).
+- Weekly overview: All time > Days is grouped by week with time, gold, XP and levels, and a bar per day.
+- Auction list: next to the auction house, a panel lists items in your bags worth at least 3x (adjustable) the vendor price at auction, with the total. Also `/tnt ah` and the AH tab in the compact window.
+- HUD your way: Settings > HUD picks which of 16 fields are shown and in which order, a row or a column layout, and the size.
+
 ## 0.8.0 - 2026-12-30
 - Backup and import: Settings > Data (or `/tnt backup`, `/tnt backup account`, `/tnt import`) turns this character or the whole account into a text code you can copy, and imports such a code back. Damaged or cut-off codes are rejected before anything changes.
 - Snapshots: before every reset, history clear, session delete or import, the character's data is saved; the last three can be restored from Settings > Data.

@@ -79,6 +79,12 @@ A farming and leveling tracker for **World of Warcraft: Forever** (interface `16
 - **AH price source:** Auctionator or TSM.
 - Finished sessions keep the loot value they ended with.
 
+### New in 0.9
+- **Questing or grinding:** see how many kills one quest is worth in a zone and how long those kills take you.
+- **Weekly overview:** days grouped by week, with a bar per day.
+- **Auction list:** items in your bags worth listing, shown next to the auction house (`/tnt ah`).
+- **HUD your way:** choose the fields, their order, row or column layout and size (Settings > HUD).
+
 ## Backup
 - **Text backup:** Settings > Data > **Back up this character** or **Back up account** (also `/tnt backup` and `/tnt backup account`). It gives you a text code; copy it with Ctrl+C into a text file.
 - **Import:** Settings > Data > **Import a backup** (or `/tnt import`). Paste the code, check what it contains, confirm and reload. A cut-off or damaged code is rejected and changes nothing.

@@ -22,7 +22,7 @@ end
 local function Channel()
     if IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then return "INSTANCE_CHAT" end
     if IsInRaid() then return "RAID" end
-    if IsInGroup() then return "PARTY" end
+    if IsInGroup() then return L["PARTY"] end
 end
 
 local function Payload(s)

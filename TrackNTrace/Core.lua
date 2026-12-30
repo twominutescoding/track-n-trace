@@ -40,7 +40,8 @@ local DEFAULTS = {
     minimap = { hide = false, angle = 220 },
     frame = { point = "CENTER", x = 0, y = 0 },
     mini = { expanded = false, tab = "recent" },
-    hud = { show = true, locked = false, hideInCombat = false, alpha = 1, clickThrough = false },
+    hud = { show = true, locked = false, hideInCombat = false, alpha = 1, clickThrough = false,
+        vertical = false, scale = 1, fields = nil, enabled = nil }, -- fields/enabled filled by Hud
     alerts = { enabled = true, sound = true, threshold = 50000, epic = 5 }, -- epic tier = threshold x epic
     tooltips = { enabled = true, shift = false },
     price = { mode = "best", ahCut = true, disenchant = false, staleDays = 7 },
@@ -49,6 +50,7 @@ local DEFAULTS = {
     bags = { warn = true, minutes = 10 },
     coach = { alerts = true },
     merchant = { sellGreys = false, repair = false },
+    ahList = { auto = true, ratio = 3, minPrice = 10000 },
     rested = { alert = true },
     ignoredMobs = {},         -- mob name -> true
     watch = {},               -- itemID -> true
@@ -67,7 +69,7 @@ end
 
 local STAT_FIELDS = {
     elapsed = 0, kills = 0, killingBlows = 0, xp = 0, levels = 0, copper = 0,
-    deaths = 0, combat = 0, xpMob = 0, xpMobBase = 0, xpKills = 0, xpQuest = 0, groupTime = 0,
+    deaths = 0, combat = 0, xpMob = 0, xpMobBase = 0, xpKills = 0, xpQuest = 0, groupTime = 0, quests = 0,
 }
 local STAT_TABLES = { "items", "mobs", "mobLoot", "sources", "zones", "ledger", "mobXP", "days" }
 
@@ -121,7 +123,7 @@ local function Day(s)
     local key = date("%Y-%m-%d")
     local d = s.days[key]
     if not d then
-        d = { t = 0, copper = 0, value = 0, xp = 0, kills = 0 }
+        d = { t = 0, copper = 0, value = 0, xp = 0, kills = 0, levels = 0, week = date("%Y-W%W") }
         s.days[key] = d
     end
     return d
@@ -131,7 +133,7 @@ local function Zone(s, zone)
     zone = zone or CurrentZone()
     local z = s.zones[zone]
     if not z then
-        z = { t = 0, copper = 0, value = 0, xp = 0, kills = 0 }
+        z = { t = 0, copper = 0, value = 0, xp = 0, kills = 0, xpMob = 0, xpQuest = 0, quests = 0 }
         s.zones[zone] = z
     end
     return z
@@ -144,9 +146,9 @@ end
 
 function ns.SessionState(s)
     if not s then return "none" end
-    if s.paused then return "paused" end
-    if ns.db.settings.pauseAFK and UnitIsAFK("player") then return "afk" end
-    if s.idle then return "idle" end
+    if s.paused then return L["paused"] end
+    if ns.db.settings.pauseAFK and UnitIsAFK("player") then return L["afk"] end
+    if s.idle then return L["idle"] end
     return "active"
 end
 
@@ -906,6 +908,8 @@ function H.CHAT_MSG_COMBAT_XP_GAIN(msg)
             s.mobXP[name] = m
         end
         m.xp, m.n = m.xp + amount, m.n + 1
+        local z = Zone(s)
+        z.xpMob = (z.xpMob or 0) + amount
         s.xpMob = s.xpMob + amount
         s.xpMobBase = s.xpMobBase + math.max(0, amount - math.abs(bonus))
         s.xpKills = s.xpKills + 1
@@ -918,11 +922,18 @@ end
 
 function H.QUEST_TURNED_IN(_, xpReward, moneyReward)
     if not IsSecret(xpReward) and xpReward and xpReward > 0 then
-        Each(function(s) s.xpQuest = s.xpQuest + xpReward end)
+        Each(function(s)
+            s.xpQuest = s.xpQuest + xpReward
+            s.quests = (s.quests or 0) + 1
+            local z = Zone(s)
+            z.xpQuest = (z.xpQuest or 0) + xpReward
+            z.quests = (z.quests or 0) + 1
+        end)
     end
     if not IsSecret(moneyReward) and moneyReward and moneyReward > 0 then
         questMoneyPending, questMoneyAt = questMoneyPending + moneyReward, GetTime()
     end
+    ns.Changed()
 end
 
 function H.PLAYER_XP_UPDATE(unit)
@@ -943,7 +954,11 @@ function H.PLAYER_XP_UPDATE(unit)
 end
 
 function H.PLAYER_LEVEL_UP(level)
-    Each(function(s) s.levels = s.levels + 1 end)
+    Each(function(s)
+        s.levels = s.levels + 1
+        local d = Day(s)
+        if d then d.levels = (d.levels or 0) + 1 end
+    end)
     if not IsSecret(level) then
         Log(ns.char.session, { k = "level", n = level })
         ns.Records:LevelUp(level)
@@ -1096,7 +1111,15 @@ end
 H.MERCHANT_CLOSED = Open("merchant", false)
 H.BANKFRAME_OPENED, H.BANKFRAME_CLOSED = Open("bank", true), Open("bank", false)
 H.MAIL_SHOW, H.MAIL_CLOSED = Open("mail", true), Open("mail", false)
-H.AUCTION_HOUSE_SHOW, H.AUCTION_HOUSE_CLOSED = Open("ah", true), Open("ah", false)
+local ahOpen, ahClose = Open("ah", true), Open("ah", false)
+H.AUCTION_HOUSE_SHOW = function()
+    ahOpen()
+    ns.AHList:OnShow()
+end
+H.AUCTION_HOUSE_CLOSED = function()
+    ahClose()
+    ns.AHList:OnClose()
+end
 H.TAXIMAP_OPENED, H.TAXIMAP_CLOSED = Open("taxi", true), Open("taxi", false)
 H.TRAINER_SHOW, H.TRAINER_CLOSED = Open("trainer", true), Open("trainer", false)
 H.TRADE_SHOW, H.TRADE_CLOSED = Open("trade", true), Open("trade", false)
@@ -1141,7 +1164,10 @@ function H.UPDATE_EXHAUSTION()
     lastRested = rested
 end
 function H.GROUP_ROSTER_UPDATE() ns.Party:Roster() end
-function H.BAG_UPDATE_DELAYED() ns.Bags:Update() end
+function H.BAG_UPDATE_DELAYED()
+    ns.Bags:Update()
+    ns.AHList:Refresh()
+end
 
 local frame = CreateFrame("Frame")
 for event in pairs(H) do frame:RegisterEvent(event) end
@@ -1151,7 +1177,7 @@ frame:SetScript("OnEvent", function(_, event, ...) H[event](...) end)
 -- Slash commands
 ---------------------------------------------------------------------------
 
-local HELP = "/tnt  ·  mini  ·  hud  ·  start  ·  stop  ·  pause  ·  lap  ·  report  ·  export  ·  minimap  ·  price <item> <gold|vendor|exclude|clear>  ·  goal <item> <count>  ·  backup [account]  ·  import  ·  debug"
+local HELP = "/tnt  ·  mini  ·  hud  ·  start  ·  stop  ·  pause  ·  lap  ·  report  ·  export  ·  minimap  ·  price <item> <gold|vendor|exclude|clear>  ·  goal <item> <count>  ·  ah  ·  backup [account]  ·  import  ·  debug"
 
 SLASH_TRACKNTRACE1 = "/tnt"
 SLASH_TRACKNTRACE2 = "/trackntrace"
@@ -1197,6 +1223,8 @@ SlashCmdList.TRACKNTRACE = function(input)
         else
             ns.Print("usage: /tnt goal <shift-click item> <count>")
         end
+    elseif cmd == "ah" then
+        ns.AHList:Toggle()
     elseif cmd == "backup" then
         ns.Backup:Export(rest:lower():find("account") and "account" or "char")
     elseif cmd == "import" then

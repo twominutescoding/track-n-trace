@@ -23,7 +23,7 @@ function Coach:Zones()
         for zone, z in pairs(c.allTime and c.allTime.zones or {}) do
             local m = merged[zone]
             if not m then
-                m = { zone = zone, t = 0, copper = 0, value = 0, xp = 0, kills = 0, lvlSec = 0 }
+                m = { zone = zone, t = 0, copper = 0, value = 0, xp = 0, kills = 0, lvlSec = 0, xpMob = 0, xpQuest = 0, quests = 0 }
                 merged[zone] = m
             end
             m.t = m.t + z.t
@@ -32,6 +32,9 @@ function Coach:Zones()
             m.xp = m.xp + z.xp
             m.kills = m.kills + z.kills
             m.lvlSec = m.lvlSec + (z.lvlSec or 0)
+            m.xpMob = m.xpMob + (z.xpMob or 0)
+            m.xpQuest = m.xpQuest + (z.xpQuest or 0)
+            m.quests = m.quests + (z.quests or 0)
         end
     end
     for _, m in pairs(merged) do
@@ -124,6 +127,33 @@ function Coach:Check(session)
         title = L["This spot is drying up  "] .. math.floor(p.ratio * 100 + 0.5) .. "%",
         sub = sub,
     })
+end
+
+local MIN_QUESTS, MIN_KILLS = 3, 10
+
+-- Questing or grinding in a zone: { questShare, perQuest, perKill, killsPerQuest, minutesPerQuest }
+function Coach:QuestOrGrind(zone)
+    local m = self:Zones()[zone or ns.CurrentZone()]
+    if not m or m.quests < MIN_QUESTS or m.kills < MIN_KILLS or m.xpMob <= 0 then return nil end
+    local r = {
+        questShare = m.xpQuest / math.max(1, m.xpQuest + m.xpMob),
+        perQuest = m.xpQuest / m.quests,
+        perKill = m.xpMob / m.kills,
+    }
+    r.killsPerQuest = r.perQuest / r.perKill
+    -- How long those kills take at your kill speed here.
+    if m.kph and m.kph > 0 then r.minutesPerQuest = r.killsPerQuest / m.kph * 60 end
+    return r
+end
+
+-- One line of advice, or nil without enough data.
+function Coach:QuestOrGrindText(zone)
+    local q = self:QuestOrGrind(zone)
+    if not q then return nil end
+    local text = L["1 quest = "] .. math.floor(q.killsPerQuest + 0.5) .. L[" kills"]
+    if q.minutesPerQuest then text = text .. L[" (about "] .. math.floor(q.minutesPerQuest + 0.5) .. L[" min of grinding)"] end
+    text = text .. "  ·  " .. L["quests give "] .. ns.FormatPercent(q.questShare) .. L[" of your XP here"]
+    return text, q
 end
 
 -- Rows for the "Coach" list.

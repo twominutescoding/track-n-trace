@@ -117,7 +117,7 @@ function Mini:Build()
     self.noTimeline:SetPoint("TOP", 0, -28)
     self.noTimeline:SetText(L["Start a session to see the timeline."])
 
-    self.tabs = UI.Segmented(ex, { { "recent", L["Recent"] }, { "top", L["Top items"] }, { "mobs", L["Mobs"] }, { "party", L["Party"] } }, 57,
+    self.tabs = UI.Segmented(ex, { { "recent", L["Recent"] }, { "top", L["Top items"] }, { "mobs", L["Mobs"] }, { "party", L["Party"] }, { "ah", L["AH"] } }, 44,
         function() return s.tab end,
         function(val) s.tab = val; Mini.offset = 0; Mini:Refresh() end)
     self.tabs:SetPoint("TOPLEFT", PAD, -66)
@@ -294,6 +294,14 @@ function Mini:Refresh()
             entries[#entries + 1] = { e.count .. "x", icon, ItemName(e.link), e.unit and ns.FormatMoney(e.total) or "...", e }
         end
         self.empty:SetText(L["Nothing looted yet."])
+    elseif tab == "ah" then
+        local rows = ns.AHList:Scan()
+        for _, e in ipairs(rows) do
+            local _, _, _, _, icon = C_Item.GetItemInfoInstant(e.link)
+            entries[#entries + 1] = { e.count .. "x", icon, (e.link:gsub("[%[%]]", "")), ns.FormatMoney(e.total),
+                { link = e.link, vendor = e.vendor, ah = e.ah } }
+        end
+        self.empty:SetText(L["Nothing in your bags is worth listing right now."])
     elseif tab == "party" then
         for i, m in ipairs(ns.Party:Rows()) do
             entries[#entries + 1] = { "#" .. i, "Interface\\Icons\\INV_Misc_GroupNeedMore",
