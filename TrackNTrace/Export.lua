@@ -1,0 +1,115 @@
+local ADDON, ns = ...
+
+-- A window with selectable text to copy a session summary or a CSV.
+local Export = {}
+ns.Export = Export
+
+local W, H = 440, 320
+
+function Export:Build()
+    local UI, C = ns.UI, ns.UI.C
+    local f = CreateFrame("Frame", "TrackNTraceExport", UIParent)
+    self.frame = f
+    f:SetSize(W, H)
+    f:SetPoint("CENTER")
+    f:SetFrameStrata("DIALOG")
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    f:Hide()
+    tinsert(UISpecialFrames, "TrackNTraceExport")
+    UI.Backdrop(f)
+
+    local mark = UI.Tex(f, "ARTWORK", C.accent)
+    mark:SetSize(3, 14)
+    mark:SetPoint("TOPLEFT", 12, -12)
+    self.title = UI.Text(f, 12, C.text)
+    self.title:SetPoint("LEFT", mark, "RIGHT", 8, 0)
+    local hint = UI.Text(f, 9, C.muted, "RIGHT")
+    hint:SetPoint("TOPRIGHT", -40, -14)
+    hint:SetText("Ctrl+C to copy")
+    local close = UI.Button(f, 20, 18, false, 11)
+    close:SetPoint("TOPRIGHT", -8, -9)
+    close.text:SetText("x")
+    close:SetScript("OnClick", function() f:Hide() end)
+
+    local scroll = CreateFrame("ScrollFrame", nil, f)
+    scroll:SetPoint("TOPLEFT", 12, -36)
+    scroll:SetPoint("BOTTOMRIGHT", -12, 12)
+    UI.Tex(f, "BACKGROUND", C.panel):SetAllPoints(scroll)
+    local edit = CreateFrame("EditBox", nil, scroll)
+    edit:SetMultiLine(true)
+    edit:SetAutoFocus(false)
+    edit:SetFont(UI.FONT, 11, "")
+    edit:SetTextColor(unpack(C.text))
+    edit:SetWidth(W - 40)
+    edit:SetTextInsets(8, 8, 8, 8)
+    edit:SetScript("OnEscapePressed", function() f:Hide() end)
+    scroll:SetScrollChild(edit)
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        local max = math.max(0, edit:GetHeight() - self:GetHeight())
+        self:SetVerticalScroll(math.max(0, math.min(max, self:GetVerticalScroll() - delta * 40)))
+    end)
+    self.edit = edit
+end
+
+function Export:Show(title, text)
+    if not self.frame then self:Build() end
+    self.title:SetText(title)
+    self.edit:SetText(text)
+    self.frame:Show()
+    self.edit:SetFocus()
+    self.edit:HighlightText()
+end
+
+local function Plain(copper)
+    return (ns.FormatMoney(copper):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+
+function Export:Session(s)
+    if not s then ns.Print("nothing to export yet.") return end
+    local live = s == ns.char.session
+    local r = ns.Rates(s, live)
+    local lines = {
+        "Track'n'Trace session" .. (s.label and (" - " .. s.label) or ""),
+        date("%d.%m.%Y %H:%M", s.startTime) .. "  (" .. ns.FormatDuration(r.elapsed) .. ")",
+        "",
+        "Kills: " .. s.kills .. " (" .. s.killingBlows .. " killing blows, " .. s.deaths .. " deaths)",
+        "Raw gold: " .. Plain(s.copper),
+        "Gear value: " .. Plain(r.sum.gearValue),
+        "Other loot: " .. Plain(r.sum.otherValue),
+        "Total earned: " .. Plain(r.sum.total) .. (r.goldPerHour and ("  (" .. Plain(r.goldPerHour) .. " / hour)") or ""),
+        "Experience: " .. ns.FormatNumber(s.xp) .. (r.xpPerHour and ("  (" .. ns.FormatNumber(r.xpPerHour) .. " / hour)") or ""),
+        "",
+        "Top items:",
+    }
+    for i = 1, math.min(10, #r.sum.list) do
+        local e = r.sum.list[i]
+        lines[#lines + 1] = "  " .. e.count .. "x " .. (C_Item.GetItemInfo(e.link) or e.link:match("%[(.-)%]") or "?") .. "  " .. Plain(e.total)
+    end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = "Top mobs:"
+    local mobs = ns.MobRows(s)
+    for i = 1, math.min(10, #mobs) do
+        local m = mobs[i]
+        lines[#lines + 1] = "  " .. m.count .. "x " .. m.name .. (m.value > 0 and ("  " .. Plain(m.perKill) .. " / kill") or "")
+    end
+    self:Show("Export session", table.concat(lines, "\n"))
+end
+
+function Export:History(list)
+    local rows = { "date,label,minutes,kills,killing_blows,deaths,raw_copper,loot_value_copper,total_copper,gold_per_hour_copper,xp,xp_per_hour" }
+    for _, s in ipairs(list) do
+        local r = ns.Rates(s, false)
+        local label = (s.label or ""):gsub(",", " ")
+        rows[#rows + 1] = table.concat({
+            date("%Y-%m-%d %H:%M", s.startTime), label, math.floor(s.elapsed / 60), s.kills, s.killingBlows, s.deaths,
+            s.copper, math.floor(r.sum.gearValue + r.sum.otherValue), math.floor(r.sum.total),
+            math.floor(r.goldPerHour or 0), s.xp, math.floor(r.xpPerHour or 0),
+        }, ",")
+    end
+    self:Show("Export history (CSV)", table.concat(rows, "\n"))
+end

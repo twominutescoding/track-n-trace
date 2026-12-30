@@ -1,0 +1,43 @@
+name: Release
+
+# Push a tag like v0.4.0 to build TrackNTrace-v0.4.0.zip and publish a
+# GitHub release. WowUp can install and update the addon from these releases.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Lua syntax
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lua5.1
+          for f in TrackNTrace/*.lua; do luac5.1 -p "$f"; done
+
+      - name: Set version from tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          sed -i "s/^## Version: .*/## Version: ${VERSION}/" TrackNTrace/TrackNTrace.toc
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      - name: Release notes from CHANGELOG
+        run: |
+          awk -v v="## ${VERSION}" '/^## / { p = (index($0, v) == 1) } p' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Track'n'Trace ${GITHUB_REF_NAME}" > notes.md
+
+      - name: Package
+        run: zip -qr "TrackNTrace-${GITHUB_REF_NAME}.zip" TrackNTrace
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "TrackNTrace-${GITHUB_REF_NAME}.zip" \
+            --title "Track'n'Trace ${GITHUB_REF_NAME}" --notes-file notes.md
