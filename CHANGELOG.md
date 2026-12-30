@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.1 - 2026-12-30
+- Release zip is now named `TrackNTrace-vX.Y.Z-forever.zip` and includes a `TrackNTrace_Forever.toc`, so WowUp recognises it as a WoW Forever addon.
+
 ## 0.5.0 - 2026-12-30
 - Farm Coach: ranks your zones by gold and XP per hour across all characters, shows your pace against your usual rate in the current zone, and suggests a better spot when the current one dries up.
 - List mode buttons shrink their text when a view has many modes.

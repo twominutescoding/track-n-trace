@@ -32,12 +32,16 @@ jobs:
           awk -v v="## ${VERSION}" '/^## / { p = (index($0, v) == 1) } p' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "Track'n'Trace ${GITHUB_REF_NAME}" > notes.md
 
+      # WowUp's Hub detects WoW Forever from a _Forever TOC, and installs by
+      # URL look for a zip whose name ends in -forever.
       - name: Package
-        run: zip -qr "TrackNTrace-${GITHUB_REF_NAME}.zip" TrackNTrace
+        run: |
+          cp TrackNTrace/TrackNTrace.toc TrackNTrace/TrackNTrace_Forever.toc
+          zip -qr "TrackNTrace-${GITHUB_REF_NAME}-forever.zip" TrackNTrace
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" "TrackNTrace-${GITHUB_REF_NAME}.zip" \
+          gh release create "${GITHUB_REF_NAME}" "TrackNTrace-${GITHUB_REF_NAME}-forever.zip" \
             --title "Track'n'Trace ${GITHUB_REF_NAME}" --notes-file notes.md

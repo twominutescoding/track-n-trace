@@ -69,7 +69,7 @@ A farming and leveling tracker for **World of Warcraft: Forever** (interface `16
 WowUp installs the latest release and keeps it updated.
 
 ### Manually
-Download `TrackNTrace-vX.Y.Z.zip` from [Releases](https://github.com/twominutescoding/track-n-trace/releases) and extract it into `<World of Warcraft>\_forever_\Interface\AddOns\`.
+Download `TrackNTrace-vX.Y.Z-forever.zip` from [Releases](https://github.com/twominutescoding/track-n-trace/releases) and extract it into `<World of Warcraft>\_forever_\Interface\AddOns\`.
 
 ### From source
 Copy (or link) the `TrackNTrace` folder to `<World of Warcraft>\_forever_\Interface\AddOns\TrackNTrace`. For development, a junction is easiest:
