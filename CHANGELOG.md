@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.1 - 2026-12-30
+- Clearer wording: ctrl-right-click on an item now says "remove from stats".
+
 ## 0.6.0 - 2026-12-30
 - Dungeon runs: entering an instance starts a lap, and finished runs are listed under All time > Runs.
 - Days list: time played, gold and XP per day.

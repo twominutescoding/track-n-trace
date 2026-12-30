@@ -668,7 +668,7 @@ function ns.TogglePause()
     ns.Changed()
 end
 
--- Removes an item (e.g. a wrongly counted drop) from the session and all-time.
+-- Removes an item from the session and all-time stats (e.g. a lucky drop that skews the rates).
 function ns.RemoveItem(link)
     local c = ns.char
     local n = c.session and c.session.items[link] or c.allTime.items[link]

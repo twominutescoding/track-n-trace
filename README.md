@@ -46,7 +46,7 @@ A farming and leveling tracker for **World of Warcraft: Forever** (interface `16
   - two alert tiers,
   - item goals,
   - watched items,
-  - hiding mobs and removing wrong drops,
+  - hiding mobs and removing items from stats,
   - deleting sessions,
   - search in every list,
   - Wowhead links,

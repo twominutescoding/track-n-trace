@@ -343,7 +343,7 @@ function UI.ItemTooltip(owner, e)
     if wid then GameTooltip:AddLine("Watched in the compact window", 1, 0.76, 0.24) end
     if e.count then
         GameTooltip:AddLine("Right-click: automatic / vendor only / excluded", 0.5, 0.5, 0.5)
-        GameTooltip:AddLine("Shift-right-click: watch  ·  Ctrl-right-click: remove  ·  Ctrl-click: Wowhead", 0.5, 0.5, 0.5)
+        GameTooltip:AddLine("Shift-right-click: watch  ·  Ctrl-right-click: remove from stats  ·  Ctrl-click: Wowhead", 0.5, 0.5, 0.5)
     end
     GameTooltip:Show()
 end
@@ -1011,7 +1011,7 @@ function UI:BuildSettings(f)
     local unwatch = Button(mo, 120, 20, false, 10)
     unwatch:SetPoint("TOPRIGHT", -PAD, -393)
     Confirming(unwatch, "Clear watch list", function() wipe(s.watch); ns.Changed() end)
-    Wrapped(mo, 10, C.muted, PAD, -424):SetText("Right-click a mob to hide it. Shift-right-click an item to watch it in the compact window, ctrl-right-click to remove a wrong drop, ctrl-click for a Wowhead link. Item goals: /tnt goal <item> <count>. Problems: /tnt debug.")
+    Wrapped(mo, 10, C.muted, PAD, -424):SetText("Right-click a mob to hide it. Shift-right-click an item to watch it in the compact window, ctrl-right-click to remove it from stats, ctrl-click for a Wowhead link. Item goals: /tnt goal <item> <count>. Problems: /tnt debug.")
 end
 
 ---------------------------------------------------------------------------
