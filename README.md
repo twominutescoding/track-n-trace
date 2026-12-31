@@ -1,8 +1,12 @@
 # Track'n'Trace
 
+![Track'n'Trace](docs/img/banner.jpg)
+
 [![Check](https://github.com/twominutescoding/track-n-trace/actions/workflows/check.yml/badge.svg)](https://github.com/twominutescoding/track-n-trace/actions/workflows/check.yml) [![Release](https://img.shields.io/github/v/release/twominutescoding/track-n-trace)](https://github.com/twominutescoding/track-n-trace/releases)
 
 A farming and leveling tracker for **World of Warcraft: Forever** (interface `16001`, Midnight API). It tracks kills, loot, gold and experience per session and all-time, and shows what your time is actually worth.
+
+**Website:** [twominutescoding.github.io/track-n-trace](https://twominutescoding.github.io/track-n-trace/)
 
 ## Features
 
