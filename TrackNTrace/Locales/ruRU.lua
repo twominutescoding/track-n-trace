@@ -535,4 +535,6 @@ ns.AddLocale("ruRU", {
     ["Nothing"] = "Нет",
     ["Name"] = "Имя",
     ["Link"] = "Ссылка",
+    ["not in a group: "] = "вы не в группе: ",
+    ["Shift- or alt-click: post stats to your group"] = "Shift- или Alt-клик: отправить статистику в группу",
 })

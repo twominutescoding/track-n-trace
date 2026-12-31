@@ -535,4 +535,6 @@ ns.AddLocale("ptBR", {
     ["Nothing"] = "Nada",
     ["Name"] = "Nome",
     ["Link"] = "Link",
+    ["not in a group: "] = "fora de um grupo: ",
+    ["Shift- or alt-click: post stats to your group"] = "Shift- ou Alt-clique: enviar estatísticas ao grupo",
 })

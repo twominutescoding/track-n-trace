@@ -23,7 +23,13 @@ end
 function A:Sign(line)
     local mode = ns.db.settings.announce.sign
     local tail = (mode == "url" and (" - Track'n'Trace: " .. self.URL)) or (mode == "name" and " - Track'n'Trace") or ""
-    if #line + #tail > MAX_LEN then line = line:sub(1, MAX_LEN - #tail) end
+    -- Never cut the line itself (it may end in an item link): shorten or drop the signature.
+    if #line + #tail > MAX_LEN and mode == "url" then tail = " - Track'n'Trace" end
+    if #line + #tail > MAX_LEN then tail = "" end
+    -- Too long even unsigned: drop whole " | " parts from the end.
+    while #line > MAX_LEN and line:find(" | ") do line = line:match("^(.*) | ") end
+    -- Last resort: remove links, then cut.
+    if #line > MAX_LEN then line = line:gsub("|c%x%x%x%x%x%x%x%x|H.-|h|r", ""):gsub("|H.-|h", ""):sub(1, MAX_LEN) end
     return line .. tail
 end
 
@@ -56,6 +62,47 @@ function A:Send(line)
     if not channel then return false end
     local ok = pcall(C_ChatInfo.SendChatMessage, self:Sign(line), channel)
     return ok
+end
+
+-- Session line: time, kills, earnings, rates and the best drop.
+function A:SessionLine(s)
+    return (ns.Report:ChatLine(s):gsub("^Track'n'Trace: ", L["Session"] .. " "))
+end
+
+-- PvP totals outside a match.
+function A:PvPLine(s)
+    local hph = ns.PvP:HonorPerHour(s)
+    local parts = {
+        L["PvP"] .. " " .. ns.FormatNumber(s.hk or 0) .. " " .. L["HK"],
+        ns.FormatNumber(s.pvpKills or 0) .. " " .. L["KB"],
+        ns.FormatNumber(s.honor or 0) .. " " .. L["honor"] .. (hph and (" (" .. ns.FormatNumber(hph) .. L["/h"] .. ")") or ""),
+        L["W-L"] .. " " .. (s.bgWins or 0) .. "-" .. (s.bgLosses or 0),
+    }
+    return table.concat(parts, " | ")
+end
+
+-- Shift- or alt-click on the HUD or the PvP counter: post right now.
+-- pvp: the click came from the PvP counter.
+local lastPost = -100
+function A:PostNow(pvp)
+    if GetTime() - lastPost < 5 then return end
+    local c = ns.char
+    local line
+    if ns.PvP.match then
+        line = self:MatchLine(ns.PvP.match)
+    elseif pvp then
+        line = self:PvPLine(c.session or c.allTime)
+    elseif c.session then
+        line = self:SessionLine(c.session)
+    else
+        ns.Print(L["No active session"])
+        return
+    end
+    if self:Send(line) then
+        lastPost = GetTime()
+    else
+        ns.Print(L["not in a group: "] .. line)
+    end
 end
 
 function A:Run(run)

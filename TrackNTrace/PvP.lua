@@ -200,7 +200,9 @@ function P:Build()
         ns.SavePosition(self, s)
         ns.RestorePosition(self, s)
     end)
-    f:SetScript("OnClick", function() P:OpenList() end)
+    f:SetScript("OnClick", function()
+        if IsShiftKeyDown() or IsAltKeyDown() then ns.Announce:PostNow(true) else P:OpenList() end
+    end)
     f:SetScript("OnEnter", function(self) P:ShowTooltip(self) end)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
     ns.RestorePosition(f, s, -140, 250)
@@ -319,6 +321,7 @@ function P:ShowTooltip(owner)
     Block(L["All time"], ns.char.allTime)
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(L["Click: list of matches  ·  Drag to move"], 0.5, 0.5, 0.5)
+    GameTooltip:AddLine(L["Shift- or alt-click: post stats to your group"], 0.5, 0.5, 0.5)
     GameTooltip:Show()
 end
 

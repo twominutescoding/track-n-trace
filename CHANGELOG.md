@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1 - 2026-12-31
+- Shift- or alt-click the HUD to post your stats to the group: the match in a battleground or arena, otherwise the session. On the PvP counter it posts the match, or your PvP totals outside one. Not in a group: the line is shown only to you.
+- Long chat lines keep item links whole: the signature is shortened or left out instead.
+
 ## 0.11.0 - 2026-12-31
 - Group chat at the end: after a dungeon run, and when a battleground or arena ends, Track'n'Trace can post one line with the run's or match's stats to your group (instance, raid or party chat), signed with the addon's name, its link, or nothing. Off by default: Settings > More > Group chat at the end.
 - Fixed: sharing the report card to the group used a translated word as the chat type, so it failed on non-English clients.

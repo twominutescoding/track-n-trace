@@ -4,7 +4,7 @@ local L = ns.L
 -- Mini HUD: an always-visible strip. Which fields it shows, their order,
 -- horizontal or vertical layout and size are set in Settings > HUD.
 -- Left-click opens the window, right-click starts/stops the session,
--- shift-right-click starts over.
+-- shift-right-click starts over, shift- or alt-click posts the stats to the group.
 local Hud = {}
 ns.Hud = Hud
 
@@ -100,10 +100,13 @@ function Hud:Build()
         ns.RestorePosition(self, s)
     end)
     f:SetScript("OnClick", function(_, button)
-        if button == "RightButton" then ns.SessionClick() else ns.OpenMain() end
+        if button == "RightButton" then ns.SessionClick()
+        elseif IsShiftKeyDown() or IsAltKeyDown() then ns.Announce:PostNow(false)
+        else ns.OpenMain() end
     end)
     f:SetScript("OnEnter", function(self)
         ns.Minimap:ShowTooltip(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(L["Shift- or alt-click: post stats to your group"], 0.5, 0.5, 0.5)
         GameTooltip:AddLine(s.locked and L["Position locked (unlock in Settings)"] or L["Drag to move"], 0.5, 0.5, 0.5)
         GameTooltip:Show()
     end)

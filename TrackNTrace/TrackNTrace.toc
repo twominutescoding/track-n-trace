@@ -9,7 +9,7 @@
 ## Notes-ptBR: Rastreador de farm e nível para WoW Forever: abates, valor do saque, ouro e XP por hora, recordes, placar do grupo e coach.
 ## Notes-itIT: Tracker di farm e livellamento per WoW Forever: uccisioni, valore del bottino, oro e PE all'ora, record, classifica di gruppo e coach.
 ## Author: Joke
-## Version: 0.11.0
+## Version: 0.11.1
 ## SavedVariables: TrackNTraceDB
 ## OptionalDeps: Auctionator, TradeSkillMaster
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02

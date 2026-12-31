@@ -535,4 +535,6 @@ ns.AddLocale("esES", {
     ["Nothing"] = "Nada",
     ["Name"] = "Nombre",
     ["Link"] = "Enlace",
+    ["not in a group: "] = "no estás en un grupo: ",
+    ["Shift- or alt-click: post stats to your group"] = "Mayús- o Alt-clic: publicar estadísticas en el grupo",
 })

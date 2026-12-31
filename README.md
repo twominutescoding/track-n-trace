@@ -132,6 +132,7 @@ cmd /c mklink /J "<World of Warcraft>\_forever_\Interface\AddOns\TrackNTrace" "C
 | `/tnt export` | export the current (or last) session as text |
 | `/tnt price <item> <12g 50s \| vendor \| exclude \| clear>` | set a price rule for an item |
 | `/tnt minimap` | show or hide the minimap button |
+| Shift/Alt-click the HUD | post your session (or battleground) stats to the group |
 | `/tnt pvp` | PvP counter: in battlegrounds and arenas only, always, or off |
 
 `/trackntrace` and `/wt` work too.
