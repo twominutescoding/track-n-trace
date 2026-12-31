@@ -6,7 +6,7 @@ local L = ns.L
 local A = {}
 ns.Announce = A
 
-A.URL = "github.com/twominutescoding/track-n-trace"
+A.URL = "twominutescoding.github.io/track-n-trace"
 local MAX_LEN = 255
 
 local function Plain(text)

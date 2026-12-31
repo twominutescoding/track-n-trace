@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.11.2 - 2026-12-31
 - New addon icon in the game's addon list.
-- Website: twominutescoding.github.io/track-n-trace, with every feature, install steps and commands.
+- Website: [twominutescoding.github.io/track-n-trace](https://twominutescoding.github.io/track-n-trace/), with every feature, install steps and commands.
+- Group chat signed with "Link" now points to the website.
 
 ## 0.11.1 - 2026-12-31
 - Shift- or alt-click the HUD to post your stats to the group: the match in a battleground or arena, otherwise the session. On the PvP counter it posts the match, or your PvP totals outside one. Not in a group: the line is shown only to you.
