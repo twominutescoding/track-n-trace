@@ -1119,6 +1119,13 @@ function UI:BuildSettings(f)
     unwatch:SetPoint("TOPRIGHT", -PAD, -393)
     Confirming(unwatch, L["Clear watch list"], function() wipe(s.watch); ns.Changed() end)
     Wrapped(mo, 10, C.muted, PAD, -424):SetText(L["Right-click a mob to hide it. Shift-right-click an item to watch it in the compact window, ctrl-right-click to remove it from stats, ctrl-click for a Wowhead link. Item goals: /tnt goal <item> <count>. Problems: /tnt debug."])
+
+    Heading(mo, L["GROUP CHAT AT THE END"], -484)
+    AddCheck(mo, L["Dungeon run"], PAD, -500, function() return s.announce.dungeon end, function(val) s.announce.dungeon = val end)
+    AddCheck(mo, L["Battleground or arena"], col2, -500, function() return s.announce.pvp end, function(val) s.announce.pvp = val end)
+    Label(mo, L["Sign with"], -528)
+    Right(Segmented(mo, { { "off", L["Nothing"] }, { "name", L["Name"] }, { "url", L["Link"] } }, 56,
+        function() return s.announce.sign end, function(val) s.announce.sign = val end), -525)
 end
 
 ---------------------------------------------------------------------------

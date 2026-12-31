@@ -526,4 +526,13 @@ ns.AddLocale("ptBR", {
     ["Battlegrounds and arenas show up here after you play one."] = "Campos de batalha e arenas aparecem aqui depois que você jogar um.",
     ["honor"] = "honra",
     ["/h"] = "/h",
+    [": done in "] = ": concluído em ",
+    ["deaths"] = "mortes",
+    ["GROUP CHAT AT THE END"] = "CHAT DO GRUPO NO FINAL",
+    ["Dungeon run"] = "Masmorra",
+    ["Battleground or arena"] = "Campo de batalha ou arena",
+    ["Sign with"] = "Assinar com",
+    ["Nothing"] = "Nada",
+    ["Name"] = "Nome",
+    ["Link"] = "Link",
 })

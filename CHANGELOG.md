@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0 - 2026-12-31
+- Group chat at the end: after a dungeon run, and when a battleground or arena ends, Track'n'Trace can post one line with the run's or match's stats to your group (instance, raid or party chat), signed with the addon's name, its link, or nothing. Off by default: Settings > More > Group chat at the end.
+- Fixed: sharing the report card to the group used a translated word as the chat type, so it failed on non-English clients.
+
 ## 0.10.0 - 2026-12-31
 - PvP counter: a strip that shows itself in battlegrounds and arenas with the match time, honorable kills, killing blows, deaths and honor, and the result at the end. Set it to Always (Settings > HUD, or `/tnt pvp`) to see this session's PvP totals, honor per hour and wins-losses everywhere.
 - PvP list: All time > PvP lists every battleground and arena match with its result, time, kills and honor; the session view shows it once you have played PvP.

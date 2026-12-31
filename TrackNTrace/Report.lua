@@ -203,7 +203,7 @@ function Report:Share(channel)
     if channel == "group" then
         if IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then channel = "INSTANCE_CHAT"
         elseif IsInRaid() then channel = "RAID"
-        elseif IsInGroup() then channel = L["PARTY"]
+        elseif IsInGroup() then channel = "PARTY"
         else return end
     end
     C_ChatInfo.SendChatMessage(self:ChatLine(s), channel)

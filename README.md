@@ -88,6 +88,9 @@ A farming and leveling tracker for **World of Warcraft: Forever** (interface `16
 ### New in 0.10
 - **PvP counter:** honorable kills, killing blows, deaths and honor for each battleground or arena, shown automatically in a match or always if you like (`/tnt pvp`). All time > PvP lists every match with its result.
 
+### New in 0.11
+- **Group chat at the end:** one line with the dungeon run's or battleground's stats to your group, e.g. `Warsong Gulch: Win in 18m 20s | 14 HK | 5 KB | 2 deaths | 386 honor - Track'n'Trace`. Turn it on in Settings > More.
+
 ## Backup
 - **Text backup:** Settings > Data > **Back up this character** or **Back up account** (also `/tnt backup` and `/tnt backup account`). It gives you a text code; copy it with Ctrl+C into a text file.
 - **Import:** Settings > Data > **Import a backup** (or `/tnt import`). Paste the code, check what it contains, confirm and reload. A cut-off or damaged code is rejected and changes nothing.

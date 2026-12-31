@@ -526,4 +526,13 @@ ns.AddLocale("ruRU", {
     ["Battlegrounds and arenas show up here after you play one."] = "Поля боя и арены появятся здесь после первого матча.",
     ["honor"] = "чести",
     ["/h"] = "/ч",
+    [": done in "] = ": пройдено за ",
+    ["deaths"] = "смертей",
+    ["GROUP CHAT AT THE END"] = "ЧАТ ГРУППЫ В КОНЦЕ",
+    ["Dungeon run"] = "Подземелье",
+    ["Battleground or arena"] = "Поле боя или арена",
+    ["Sign with"] = "Подпись",
+    ["Nothing"] = "Нет",
+    ["Name"] = "Имя",
+    ["Link"] = "Ссылка",
 })

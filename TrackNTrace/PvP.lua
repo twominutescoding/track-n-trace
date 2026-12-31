@@ -121,6 +121,8 @@ function P:CheckWinner(winner)
     if mine == nil then return end
     if winner == 255 then m.result = "draw" else m.result = (winner == mine) and "win" or "loss" end
     m.elapsed = time() - m.t
+    -- A moment later, so the last honor of the match is in.
+    C_Timer.After(2, function() ns.Announce:Match(m) end)
     ns.Changed()
 end
 

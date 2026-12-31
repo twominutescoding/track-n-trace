@@ -526,4 +526,13 @@ ns.AddLocale("deDE", {
     ["Battlegrounds and arenas show up here after you play one."] = "Schlachtfelder und Arenen erscheinen hier, sobald du eines gespielt hast.",
     ["honor"] = "Ehre",
     ["/h"] = "/Std",
+    [": done in "] = ": fertig in ",
+    ["deaths"] = "Tode",
+    ["GROUP CHAT AT THE END"] = "GRUPPENCHAT AM ENDE",
+    ["Dungeon run"] = "Dungeon-Lauf",
+    ["Battleground or arena"] = "Schlachtfeld oder Arena",
+    ["Sign with"] = "Signieren mit",
+    ["Nothing"] = "Nichts",
+    ["Name"] = "Name",
+    ["Link"] = "Link",
 })

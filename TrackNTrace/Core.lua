@@ -56,6 +56,7 @@ local DEFAULTS = {
     watch = {},               -- itemID -> true
     party = { share = true },
     pvp = { show = "auto" },  -- PvP counter: "auto" (in a match), "always" or "off"
+    announce = { dungeon = false, pvp = false, sign = "name" }, -- group chat line at the end; sign: "name" | "url" | "off"
 }
 
 local function ApplyDefaults(t, d)
@@ -596,6 +597,7 @@ function ns.RecordRun(s, lap)
         copper = st.copper, loot = st.loot, xp = st.xp,
     })
     while #c.runs > 50 do table.remove(c.runs) end
+    ns.Announce:Run(c.runs[1])
 end
 
 -- Totals and rates for one lap of a session.
