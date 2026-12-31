@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0 - 2026-12-31
+- PvP counter: a strip that shows itself in battlegrounds and arenas with the match time, honorable kills, killing blows, deaths and honor, and the result at the end. Set it to Always (Settings > HUD, or `/tnt pvp`) to see this session's PvP totals, honor per hour and wins-losses everywhere.
+- PvP list: All time > PvP lists every battleground and arena match with its result, time, kills and honor; the session view shows it once you have played PvP.
+
 ## 0.9.1 - 2026-12-30
 - Start over: a New button in the compact window, shift-right-click on the minimap button, HUD or broker, and `/tnt reset` save the current session to History and start a fresh one. A session still starts by itself when you log in (Settings > General).
 

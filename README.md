@@ -85,6 +85,9 @@ A farming and leveling tracker for **World of Warcraft: Forever** (interface `16
 - **Auction list:** items in your bags worth listing, shown next to the auction house (`/tnt ah`).
 - **HUD your way:** choose the fields, their order, row or column layout and size (Settings > HUD).
 
+### New in 0.10
+- **PvP counter:** honorable kills, killing blows, deaths and honor for each battleground or arena, shown automatically in a match or always if you like (`/tnt pvp`). All time > PvP lists every match with its result.
+
 ## Backup
 - **Text backup:** Settings > Data > **Back up this character** or **Back up account** (also `/tnt backup` and `/tnt backup account`). It gives you a text code; copy it with Ctrl+C into a text file.
 - **Import:** Settings > Data > **Import a backup** (or `/tnt import`). Paste the code, check what it contains, confirm and reload. A cut-off or damaged code is rejected and changes nothing.
@@ -126,6 +129,7 @@ cmd /c mklink /J "<World of Warcraft>\_forever_\Interface\AddOns\TrackNTrace" "C
 | `/tnt export` | export the current (or last) session as text |
 | `/tnt price <item> <12g 50s \| vendor \| exclude \| clear>` | set a price rule for an item |
 | `/tnt minimap` | show or hide the minimap button |
+| `/tnt pvp` | PvP counter: in battlegrounds and arenas only, always, or off |
 
 `/trackntrace` and `/wt` work too.
 

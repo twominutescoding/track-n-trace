@@ -55,6 +55,7 @@ local DEFAULTS = {
     ignoredMobs = {},         -- mob name -> true
     watch = {},               -- itemID -> true
     party = { share = true },
+    pvp = { show = "auto" },  -- PvP counter: "auto" (in a match), "always" or "off"
 }
 
 local function ApplyDefaults(t, d)
@@ -70,6 +71,7 @@ end
 local STAT_FIELDS = {
     elapsed = 0, kills = 0, killingBlows = 0, xp = 0, levels = 0, copper = 0,
     deaths = 0, combat = 0, xpMob = 0, xpMobBase = 0, xpKills = 0, xpQuest = 0, groupTime = 0, quests = 0,
+    hk = 0, pvpKills = 0, pvpDeaths = 0, honor = 0, bgs = 0, bgWins = 0, bgLosses = 0, bgTime = 0,
 }
 local STAT_TABLES = { "items", "mobs", "mobLoot", "sources", "zones", "ledger", "mobXP", "days" }
 
@@ -94,6 +96,7 @@ local function Each(fn)
     fn(c.allTime)
     if c.session then fn(c.session) end
 end
+ns.Each = Each
 
 ns.dataVersion = 0
 
@@ -102,6 +105,7 @@ function ns.Changed()
     if ns.UI then ns.UI:RequestRefresh() end
     if ns.Mini then ns.Mini:RequestRefresh() end
     if ns.Hud then ns.Hud:Refresh() end
+    if ns.PvP then ns.PvP:Refresh() end
     if ns.Minimap then ns.Minimap:Update() end
 end
 
@@ -841,6 +845,7 @@ function H.PLAYER_LOGIN()
     ns.UI:Build()
     ns.Mini:Build()
     ns.Hud:Build()
+    ns.PvP:Build()
     ns.Alerts:Build()
     ns.Minimap:Build()
     ns.Tooltips:Init()
@@ -854,6 +859,7 @@ function H.PLAYER_LOGIN()
         ticks = ticks + 1
         Tick()
         ns.Hud:Refresh()
+        ns.PvP:Refresh()
         ns.Broker:Refresh()
         if ticks % 30 == 0 then
             ns.Bags:Sample()
@@ -886,13 +892,16 @@ end
 
 function H.PARTY_KILL(attackerGUID, targetGUID)
     lastKillAt = GetTime()
+    local kb = SameGUID(attackerGUID, UnitGUID("player")) or SameGUID(attackerGUID, UnitGUID("pet"))
     if IsSecret(targetGUID) then
+        -- In a battleground or arena, a hidden kill is an enemy player.
+        if ns.PvP.match then ns.PvP:OnKill(kb) end
         hiddenKills = hiddenKills + 1
         ns.AddKill(ns.UNKNOWN_MOB, false)
         return
     end
     RememberGUID(killedGUIDs, targetGUID, "killed")
-    local kb = SameGUID(attackerGUID, UnitGUID("player")) or SameGUID(attackerGUID, UnitGUID("pet"))
+    if targetGUID:find("^Player%-") then ns.PvP:OnKill(kb) end
     local name = NameForGUID(targetGUID)
     if not name then unnamed[targetGUID] = true end
     ns.AddKill(name or ns.UNKNOWN_MOB, kb)
@@ -974,6 +983,7 @@ end
 
 function H.PLAYER_DEAD()
     Each(function(s) s.deaths = s.deaths + 1 end)
+    ns.PvP:OnDeath()
     Log(ns.char.session, { k = "death", zone = CurrentZone() })
     ns.Changed()
 end
@@ -1183,7 +1193,7 @@ frame:SetScript("OnEvent", function(_, event, ...) H[event](...) end)
 -- Slash commands
 ---------------------------------------------------------------------------
 
-local HELP = "/tnt  ·  mini  ·  hud  ·  start  ·  reset  ·  stop  ·  pause  ·  lap  ·  report  ·  export  ·  minimap  ·  price <item> <gold|vendor|exclude|clear>  ·  goal <item> <count>  ·  ah  ·  backup [account]  ·  import  ·  debug"
+local HELP = "/tnt  ·  mini  ·  hud  ·  start  ·  reset  ·  stop  ·  pause  ·  lap  ·  report  ·  export  ·  minimap  ·  price <item> <gold|vendor|exclude|clear>  ·  goal <item> <count>  ·  ah  ·  pvp  ·  backup [account]  ·  import  ·  debug"
 
 SLASH_TRACKNTRACE1 = "/tnt"
 SLASH_TRACKNTRACE2 = "/trackntrace"
@@ -1231,6 +1241,8 @@ SlashCmdList.TRACKNTRACE = function(input)
         end
     elseif cmd == "ah" then
         ns.AHList:Toggle()
+    elseif cmd == "pvp" then
+        ns.PvP:CycleMode()
     elseif cmd == "backup" then
         ns.Backup:Export(rest:lower():find("account") and "account" or "char")
     elseif cmd == "import" then

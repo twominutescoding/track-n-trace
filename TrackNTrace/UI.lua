@@ -491,18 +491,19 @@ end
 local LIST_MODES = {
     { "gear", L["Gear"] }, { "all", L["Loot"] }, { "mobs", L["Mobs"] }, { "sources", L["Source"] },
     { "zones", L["Zones"] }, { "ledger", L["Ledger"] }, { "laps", L["Laps"] }, { "party", L["Party"] },
-    { "coach", L["Coach"] }, { "days", L["Days"] }, { "runs", L["Runs"] }, { "best", L["Best"] }, { "chars", L["Chars"] },
+    { "coach", L["Coach"] }, { "days", L["Days"] }, { "runs", L["Runs"] }, { "pvp", L["PvP"] }, { "best", L["Best"] }, { "chars", L["Chars"] },
 }
 
 -- Which list modes each view offers.
 local function ModesFor(view, scope, live)
     local m = { gear = true, all = true, mobs = true, sources = true, zones = true, ledger = true }
     if view == "all" then
-        m.best, m.days, m.runs = true, true, true
+        m.best, m.days, m.runs, m.pvp = true, true, true, true
         if scope == "account" then m.chars = true end
     else
         m.laps = true
         if live then m.coach = true end
+        if live and ns.PvP:HasData(ns.char.session) then m.pvp = true end
         if live and (IsInGroup() or next(ns.Party.members)) then m.party = true end
     end
     return m
@@ -1038,6 +1039,16 @@ function UI:BuildSettings(f)
     reset:SetPoint("TOPLEFT", PAD + 250, -290)
     Confirming(reset, L["Default fields"], function() hs.fields, hs.enabled = nil, nil; ns.Hud:EnsureFields(); ns.Hud:Refresh() end)
 
+    -- PvP counter: its own strip, shown in a match or always
+    local pvpHead = Text(hp, 10, C.muted)
+    pvpHead:SetPoint("TOPLEFT", PAD + 250, -336)
+    pvpHead:SetText(L["PVP COUNTER"])
+    local pvpSeg = Segmented(hp, { { "auto", L["Auto"] }, { "always", L["Always"] }, { "off", L["Off"] } }, 52,
+        function() return s.pvp.show end, function(val) s.pvp.show = val; ns.PvP:Update() end)
+    pvpSeg:SetPoint("TOPLEFT", PAD + 250, -354)
+    v.widgets[#v.widgets + 1] = pvpSeg
+    Wrapped(hp, 10, C.muted, PAD + 250, -380):SetText(L["Auto: shows itself in battlegrounds and arenas. Always: also elsewhere, with this session's totals. /tnt pvp switches."])
+
     -- Data: backups, snapshots and resets
     local da = Page("data")
     Heading(da, L["BACKUP"], -122)
@@ -1327,6 +1338,23 @@ local function ListEntries(mode, stats, sum, live)
             }
         end
         return entries, L["Dungeon runs show up after you finish one (laps must be on)."]
+    elseif mode == "pvp" then
+        local since = stats ~= ns.char.allTime and UI.scope ~= "account" and stats.startTime or nil
+        local icon = UnitFactionGroup("player") == "Horde" and "Interface\\Icons\\INV_BannerPVP_01" or "Interface\\Icons\\INV_BannerPVP_02"
+        for _, m in ipairs(ns.PvP:Matches(UI.scope, since)) do
+            local running = m == ns.PvP.match
+            local elapsed = m.elapsed or (time() - m.t)
+            local result = m.result and ns.PvP.RESULT_TEXT[m.result] or (running and ("|cffffc23d" .. L["now"] .. "|r") or "")
+            entries[#entries + 1] = {
+                name = m.name .. "  |cff8c94a6" .. date("%d.%m. %H:%M", m.t) .. "|r  " .. result,
+                icon = icon,
+                countText = ns.FormatDuration(elapsed), valueText = ns.FormatNumber(m.hk) .. " " .. L["HK"],
+                tip = TipLines({ L["Honorable kills"], m.hk }, { L["Killing blows"], m.pvpKills }, { L["Deaths"], m.pvpDeaths },
+                    { L["Honor"], ns.FormatNumber(m.honor) },
+                    { L["Honor / hour"], ns.PerHour(m.honor, elapsed) and ns.FormatNumber(ns.PerHour(m.honor, elapsed)) or "-" }),
+            }
+        end
+        return entries, L["Battlegrounds and arenas show up here after you play one."]
     elseif mode == "party" then
         for _, m in ipairs(ns.Party:Rows()) do
             local drop = m.dropID and m.dropID > 0 and (C_Item.GetItemInfo(m.dropID) or ("item " .. m.dropID)) or "-"
@@ -1544,6 +1572,11 @@ function UI:RefreshStats()
         v.chips:SetText(L["weeks and days: time played, gold and levels"])
     elseif mode == "runs" then
         v.chips:SetText(L["each dungeon visit, newest first"])
+    elseif mode == "pvp" then
+        local hph = ns.PvP:HonorPerHour(stats)
+        v.chips:SetText(L["W-L"] .. " " .. (stats.bgWins or 0) .. "-" .. (stats.bgLosses or 0) .. "  ·  " .. ns.FormatNumber(stats.hk or 0) .. " " .. L["HK"]
+            .. "  ·  " .. ns.FormatNumber(stats.pvpKills or 0) .. " " .. L["KB"] .. "  ·  " .. ns.FormatNumber(stats.honor or 0) .. " " .. L["honor"]
+            .. (hph and ("  ·  " .. ns.FormatNumber(hph) .. L["/h"]) or ""))
     elseif mode == "coach" then
         local text, p = ns.Coach:PaceText(c.session)
         local best, leveling = ns.Coach:Suggestion(ns.CurrentZone())
@@ -1554,7 +1587,7 @@ function UI:RefreshStats()
     end
 
     local wide = mode == "zones" or mode == "chars" or mode == "laps" or mode == "party" or mode == "best" or mode == "coach"
-        or mode == "days" or mode == "runs"
+        or mode == "days" or mode == "runs" or mode == "pvp"
     local visible = v.visibleRows
     self.offset = math.min(self.offset or 0, math.max(0, #entries - visible))
     for i, r in ipairs(v.rows) do
